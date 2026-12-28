@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "watchlist-streams",
+  "main": ".svelte-kit/cloudflare/_worker.js",
+  "compatibility_date": "2026-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "assets": { "binding": "ASSETS", "directory": ".svelte-kit/cloudflare" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "watchlist-streams",
+      "database_id": "fc9bdff9-aa0e-4196-b4f2-670ccc5dfa56",
+    },
+  ],
+}

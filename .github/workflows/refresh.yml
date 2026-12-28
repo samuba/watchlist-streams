@@ -1,0 +1,19 @@
+name: Refresh film availability
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: film-refresh
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/refresh.mjs
+        env:
+          SYNC_SECRET: ${{ secrets.SYNC_SECRET }}

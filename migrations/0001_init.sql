@@ -1,0 +1,12 @@
+CREATE TABLE user(id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, emailVerified INTEGER NOT NULL, image TEXT, createdAt DATE NOT NULL, updatedAt DATE NOT NULL);
+CREATE TABLE session(id TEXT PRIMARY KEY, userId TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE, token TEXT UNIQUE NOT NULL, expiresAt DATE NOT NULL, ipAddress TEXT, userAgent TEXT, createdAt DATE NOT NULL, updatedAt DATE NOT NULL);
+CREATE INDEX session_user ON session(userId);
+CREATE TABLE account(id TEXT PRIMARY KEY,userId TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,accountId TEXT NOT NULL,providerId TEXT NOT NULL,accessToken TEXT,refreshToken TEXT,idToken TEXT,accessTokenExpiresAt DATE,refreshTokenExpiresAt DATE,scope TEXT,password TEXT,createdAt DATE NOT NULL,updatedAt DATE NOT NULL);
+CREATE INDEX account_user ON account(userId);
+CREATE TABLE verification(id TEXT PRIMARY KEY, identifier TEXT NOT NULL,value TEXT NOT NULL,expiresAt DATE NOT NULL,createdAt DATE,updatedAt DATE);
+CREATE INDEX verification_identifier ON verification(identifier);
+CREATE TABLE rateLimit(id TEXT PRIMARY KEY,key TEXT UNIQUE,count INTEGER,lastRequest INTEGER);
+CREATE TABLE preferences(owner TEXT PRIMARY KEY REFERENCES user(id) ON DELETE CASCADE,country TEXT NOT NULL);
+CREATE TABLE lists(id TEXT PRIMARY KEY,owner TEXT REFERENCES user(id) ON DELETE CASCADE,name TEXT NOT NULL,source TEXT,public INTEGER NOT NULL,items TEXT NOT NULL,updated INTEGER,warning TEXT);
+CREATE INDEX lists_owner ON lists(owner);
+CREATE TABLE films(key TEXT PRIMARY KEY,data TEXT NOT NULL,updated INTEGER NOT NULL);

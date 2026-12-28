@@ -1,0 +1,702 @@
+[
+  {
+    "title": "Dune: Part Two",
+    "year": "2024",
+    "imdb": "tt15239678",
+    "tmdb": "693134",
+    "slug": "dune-part-two",
+    "lb": 4.4,
+    "rating": "8.4",
+    "poster": "/posters/693134.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/693134-dune-part-two/watch?locale=DE",
+        "flatrate": [
+          "Netflix",
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "RTL+",
+          "RTL+ Max Amazon Channel",
+          "Netflix Standard with Ads",
+          "HBO Max",
+          "HBO Max Amazon Channel"
+        ],
+        "rent": [
+          "Apple TV Store",
+          "Amazon Video",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload",
+          "Freenet meinVOD"
+        ],
+        "buy": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload"
+        ]
+      }
+    }
+  },
+  {
+    "title": "Perfect Days",
+    "year": "2023",
+    "imdb": "tt27503384",
+    "tmdb": "976893",
+    "slug": "perfect-days-2023",
+    "lb": 4.3,
+    "rating": "7.9",
+    "poster": "/posters/976893.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/976893-perfect-days/watch?locale=DE",
+        "flatrate": ["HBO Max", "HBO Max Amazon Channel"],
+        "rent": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Kino on Demand",
+          "Videoload",
+          "Verleihshop"
+        ],
+        "buy": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload",
+          "Verleihshop"
+        ]
+      }
+    }
+  },
+  {
+    "title": "Oppenheimer",
+    "year": "2023",
+    "imdb": "tt15398776",
+    "tmdb": "872585",
+    "slug": "oppenheimer-2023",
+    "lb": 4.2,
+    "rating": "8.2",
+    "poster": "/posters/872585.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/872585-oppenheimer/watch?locale=DE",
+        "rent": [
+          "Apple TV Store",
+          "Amazon Video",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload"
+        ],
+        "buy": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload"
+        ]
+      }
+    }
+  },
+  {
+    "title": "Past Lives",
+    "year": "2023",
+    "imdb": "tt13238346",
+    "tmdb": "666277",
+    "slug": "past-lives",
+    "lb": 4.2,
+    "rating": "7.8",
+    "poster": "/posters/666277.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/666277-past-lives/watch?locale=DE",
+        "flatrate": [
+          "Amazon Arthaus Channel",
+          "Arthaus+ Apple TV channel",
+          "Arthaus+",
+          "Magenta TV+",
+          "Wow Fiction Amazon Channel",
+          "HBO Max",
+          "HBO Max Amazon Channel"
+        ],
+        "rent": [
+          "Apple TV Store",
+          "Amazon Video",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Kino on Demand"
+        ],
+        "buy": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV"
+        ]
+      }
+    }
+  },
+  {
+    "title": "The Grand Budapest Hotel",
+    "year": "2014",
+    "imdb": "tt2278388",
+    "tmdb": "120467",
+    "slug": "the-grand-budapest-hotel",
+    "lb": 4.2,
+    "rating": "8.1",
+    "poster": "/posters/120467.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/120467-the-grand-budapest-hotel/watch?locale=DE",
+        "flatrate": [
+          "Amazon Prime Video",
+          "Disney Plus",
+          "Amazon Prime Video with Ads"
+        ],
+        "rent": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload"
+        ],
+        "buy": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload"
+        ]
+      }
+    }
+  },
+  {
+    "title": "The Boy and the Heron",
+    "year": "2023",
+    "imdb": "tt6587046",
+    "tmdb": "508883",
+    "slug": "the-boy-and-the-heron",
+    "lb": 3.9,
+    "rating": "7.3",
+    "poster": "/posters/508883.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/508883-jun-tachihadou-sheng-kiruka/watch?locale=DE",
+        "flatrate": ["Netflix", "Netflix Standard with Ads"],
+        "rent": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Kino on Demand",
+          "Videoload",
+          "Verleihshop",
+          "Freenet meinVOD"
+        ],
+        "buy": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload",
+          "Verleihshop"
+        ]
+      }
+    }
+  },
+  {
+    "title": "Parasite",
+    "year": "2019",
+    "imdb": "tt6751668",
+    "tmdb": "496243",
+    "slug": "parasite-2019",
+    "lb": 4.5,
+    "rating": "8.5",
+    "poster": "/posters/496243.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/496243-gisaengchung/watch?locale=DE",
+        "flatrate": [
+          "RTL+",
+          "RTL+ Max Amazon Channel",
+          "ArthouseCNMA",
+          "Arthouse CNMA Amazon Channel",
+          "ARD Plus",
+          "Moviedome Plus Amazon Channel",
+          "Superfresh Amazon Channel",
+          "ARD Plus Apple TV channel",
+          "ARD Plus Amazon channel ",
+          "Magenta TV+",
+          "HBO Max",
+          "HBO Max Amazon Channel"
+        ],
+        "rent": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Kino on Demand",
+          "Videoload",
+          "Sooner",
+          "Freenet meinVOD"
+        ],
+        "buy": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload"
+        ]
+      }
+    }
+  },
+  {
+    "title": "Poor Things",
+    "year": "2023",
+    "imdb": "tt14230458",
+    "tmdb": "792307",
+    "slug": "poor-things-2023",
+    "lb": 3.9,
+    "rating": "7.7",
+    "poster": "/posters/792307.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/792307-poor-things/watch?locale=DE",
+        "flatrate": [
+          "Amazon Prime Video",
+          "Disney Plus",
+          "Amazon Prime Video with Ads"
+        ],
+        "rent": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Freenet meinVOD"
+        ],
+        "buy": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload"
+        ]
+      }
+    }
+  },
+  {
+    "title": "Interstellar",
+    "year": "2014",
+    "imdb": "tt0816692",
+    "tmdb": "157336",
+    "slug": "interstellar",
+    "lb": 4.5,
+    "rating": "8.7",
+    "poster": "/posters/157336.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/157336-interstellar/watch?locale=DE",
+        "flatrate": [
+          "RTL+",
+          "RTL+ Max Amazon Channel",
+          "HBO Max",
+          "HBO Max Amazon Channel"
+        ],
+        "rent": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload",
+          "Freenet meinVOD"
+        ],
+        "buy": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload"
+        ]
+      }
+    }
+  },
+  {
+    "title": "Anatomy of a Fall",
+    "year": "2024",
+    "imdb": "tt17009710",
+    "tmdb": "915935",
+    "slug": "anatomy-of-a-fall",
+    "lb": 4.1,
+    "rating": "7.6",
+    "poster": "/posters/915935.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/915935-anatomie-d-une-chute/watch?locale=DE",
+        "flatrate": ["Netflix", "Netflix Standard with Ads"],
+        "free": ["ZDF"],
+        "ads": ["ZDF"],
+        "rent": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Kino on Demand",
+          "Videoload",
+          "Freenet meinVOD"
+        ],
+        "buy": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload"
+        ]
+      }
+    }
+  },
+  {
+    "title": "Spider-Man: Across the Spider-Verse",
+    "year": "2023",
+    "imdb": "tt9362722",
+    "tmdb": "569094",
+    "slug": "spider-man-across-the-spider-verse",
+    "lb": 4.4,
+    "rating": "8.5",
+    "poster": "/posters/569094.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/569094-spider-man-across-the-spider-verse/watch?locale=DE",
+        "rent": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload"
+        ],
+        "buy": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload"
+        ]
+      }
+    }
+  },
+  {
+    "title": "The Holdovers",
+    "year": "2023",
+    "imdb": "tt14849194",
+    "tmdb": "840430",
+    "slug": "the-holdovers",
+    "lb": 4.3,
+    "rating": "7.9",
+    "poster": "/posters/840430.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/840430-the-holdovers/watch?locale=DE",
+        "ads": ["Joyn"],
+        "rent": [
+          "Apple TV Store",
+          "Amazon Video",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload"
+        ],
+        "buy": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload"
+        ]
+      }
+    }
+  },
+  {
+    "title": "Everything Everywhere All at Once",
+    "year": "2022",
+    "imdb": "tt6710474",
+    "tmdb": "545611",
+    "slug": "everything-everywhere-all-at-once",
+    "lb": 4.2,
+    "rating": "7.7",
+    "poster": "/posters/545611.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/545611-everything-everywhere-all-at-once/watch?locale=DE",
+        "flatrate": ["Arthouse CNMA Amazon Channel", "HBO Max Amazon Channel"],
+        "rent": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Kino on Demand",
+          "Videoload",
+          "Freenet meinVOD"
+        ],
+        "buy": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload"
+        ]
+      }
+    }
+  },
+  {
+    "title": "The Batman",
+    "year": "2022",
+    "imdb": "tt1877830",
+    "tmdb": "414906",
+    "slug": "the-batman",
+    "lb": 4.1,
+    "rating": "7.8",
+    "poster": "/posters/414906.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/414906-the-batman/watch?locale=DE",
+        "flatrate": [
+          "Amazon Prime Video",
+          "Amazon Prime Video with Ads",
+          "HBO Max",
+          "HBO Max Amazon Channel"
+        ],
+        "rent": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload",
+          "Freenet meinVOD"
+        ],
+        "buy": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload"
+        ]
+      }
+    }
+  },
+  {
+    "title": "Aftersun",
+    "year": "2022",
+    "imdb": "tt19770238",
+    "tmdb": "965150",
+    "slug": "aftersun",
+    "lb": 4.2,
+    "rating": "7.6",
+    "poster": "/posters/965150.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/965150-aftersun/watch?locale=DE",
+        "flatrate": [
+          "MUBI",
+          "MUBI Amazon Channel",
+          "HBO Max",
+          "HBO Max Amazon Channel"
+        ],
+        "rent": ["Apple TV Store", "Amazon Video", "Rakuten TV"],
+        "buy": ["Apple TV Store", "Amazon Video", "Rakuten TV"]
+      }
+    }
+  },
+  {
+    "title": "La La Land",
+    "year": "2016",
+    "imdb": "tt3783958",
+    "tmdb": "313369",
+    "slug": "la-la-land",
+    "lb": 4.1,
+    "rating": "8.0",
+    "poster": "/posters/313369.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/313369-la-la-land/watch?locale=DE",
+        "flatrate": [
+          "RTL+ Max Amazon Channel",
+          "Amazon Arthaus Channel",
+          "Arthaus+ Apple TV channel",
+          "Arthaus+",
+          "Magenta TV+",
+          "HBO Max",
+          "HBO Max Amazon Channel"
+        ],
+        "rent": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Kino on Demand"
+        ],
+        "buy": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV"
+        ]
+      }
+    }
+  },
+  {
+    "title": "Whiplash",
+    "year": "2014",
+    "imdb": "tt2582802",
+    "tmdb": "244786",
+    "slug": "whiplash-2014",
+    "lb": 4.4,
+    "rating": "8.5",
+    "poster": "/posters/244786.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/244786-whiplash/watch?locale=DE",
+        "flatrate": ["Sony Pictures Core Amazon Channel"],
+        "rent": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload"
+        ],
+        "buy": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "MagentaTV",
+          "maxdome Store",
+          "Sky Store",
+          "Rakuten TV",
+          "Videoload"
+        ]
+      }
+    }
+  },
+  {
+    "title": "The Truman Show",
+    "year": "1998",
+    "imdb": "tt0120382",
+    "tmdb": "37165",
+    "slug": "the-truman-show",
+    "lb": 4.2,
+    "rating": "8.2",
+    "poster": "/posters/37165.jpg",
+    "regions": {
+      "DE": {
+        "link": "https://www.themoviedb.org/movie/37165-the-truman-show/watch?locale=DE",
+        "flatrate": [
+          "Paramount Plus",
+          "Paramount+ Amazon Channel",
+          "Joyn Plus",
+          "Amazon Arthaus Channel",
+          "Arthaus+ Apple TV channel",
+          "Arthaus+",
+          "Kabel Eins Classics Amazon Channel",
+          "Seven Entertainment Amazon Channel",
+          "Magenta TV+"
+        ],
+        "rent": [
+          "Apple TV Store",
+          "Amazon Video",
+          "JustWatch TV Store",
+          "YouTube",
+          "maxdome Store",
+          "Sky Store"
+        ],
+        "buy": [
+          "Apple TV Store",
+          "Amazon Video",
+          "YouTube",
+          "maxdome Store",
+          "Sky Store"
+        ]
+      }
+    }
+  }
+]

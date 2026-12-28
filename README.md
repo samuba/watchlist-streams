@@ -1,0 +1,27 @@
+# Watchlist Streams
+
+[Open Watchlist Streams](https://watchlist-streams.szb.workers.dev) to browse public film lists, search by title, filter providers and compare subscription, free, rental and purchase offers. Germany is the default. Signed-in viewers can save their country and manage their lists.
+
+## Imports
+
+Enter a Letterboxd username, an IMDb user ID such as `ur1234567`, a public profile URL, a watchlist URL or a public film list URL. A display name alone cannot identify an IMDb account. Public page access varies. Sites may block requests or change markup. In that case export the list to CSV and upload it. CSV uploads default to private, are snapshots and must be replaced to change membership. Their availability still refreshes daily. Publishing a list makes its contents visible to visitors.
+
+Imports support up to 3,000 films per list, 20 list pages and 50 saved lists per account. Keep the tab open during the first lookup. The next daily run handles any remaining films. TMDB matches by film ID where possible, then by title and year. Matches can be ambiguous. Missing ratings appear as dashes. IMDb ratings come from Cinemeta or the supplied CSV, and Letterboxd ratings from public film pages. Availability comes from [JustWatch via TMDB](https://developer.themoviedb.org/reference/movie-watch-providers). Provider links open TMDB’s regional watch page. Offers can change between checks.
+
+## Local development
+
+Use Node 22.23 or newer and npm. Run `npm ci`, then `npx wrangler d1 migrations apply DB --local`. Put the following in a local, untracked `.dev.vars` file, each on a separate line.
+
+- `BETTER_AUTH_SECRET` and `SYNC_SECRET` should be independent random values, for example generated with `openssl rand -hex 32`.
+- `TMDB_TOKEN` accepts a TMDB read access token or v3 API key.
+- Set `LOCAL_MAIL=true` to print one-time codes in the Vite development terminal only, or set `RESEND_API_KEY` and `EMAIL_FROM` to use a verified Resend sender.
+
+Run `npm run dev`. Use `npm test`, `npm run check` and `npm run build` for verification.
+
+## Deployment
+
+The SvelteKit Cloudflare adapter builds the Worker and assets. The D1 binding and Worker name are in [wrangler.jsonc](wrangler.jsonc). The existing production database already has the initial schema. On a new database apply the migrations once. Configure Worker secrets with `npx wrangler secret put NAME` for the five production values above, excluding LOCAL_MAIL. Deploy with `npm run deploy` using an authenticated Wrangler session. For another hostname, update the Better Auth base URL and refresh script URL too.
+
+[GitHub Actions](.github/workflows/refresh.yml) runs daily at 04:23 UTC and supports manual dispatch. Set the repository Actions secret SYNC_SECRET to the same value as the Worker secret. The job requests source refreshes and five-film batches from the authenticated endpoint. A failed source fetch keeps the saved list. Check the Actions log for reported failures.
+
+For personal, noncommercial use. This product uses the TMDB API but is not endorsed or certified by TMDB. Posters and provider trademarks belong to their owners. The starter selection uses posters from MetaHub and provider icons from TMDB.
