@@ -387,6 +387,10 @@ h1 {
     gap: 2px;
   }
 }
+.movie .ratings :is(.dots, .imdb, .rotten > [aria-hidden="true"]) {
+  filter: grayscale(85%);
+  opacity: 0.8;
+}
 .dots {
   display: flex;
 }
