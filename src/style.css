@@ -711,6 +711,16 @@ footer a {
 .film-popup {
   width: min(525px, 92vw);
 }
+@media (max-width: 760px) {
+  .film-popup {
+    width: 100%;
+    max-width: none;
+    padding-inline: 0;
+    border-left-width: 0;
+    border-right-width: 0;
+    border-radius: 0;
+  }
+}
 @media (width > 520px) {
   .film-summary {
     display: flow-root;

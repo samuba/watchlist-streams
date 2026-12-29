@@ -475,6 +475,21 @@ try {
   await key("Escape");
   await popup.waitFor({ state: "hidden" });
   await page.setViewportSize({ width: 375, height: 800 });
+  await page.locator(".movie").first().click();
+  await popup.waitFor();
+  const mobileFilmBox = await popup.boundingBox();
+  assert.equal(mobileFilmBox.x, 0);
+  assert.equal(mobileFilmBox.width, 375);
+  assert.equal(
+    await popup.evaluate((el) => getComputedStyle(el).paddingLeft),
+    "0px",
+  );
+  assert.equal(
+    await popup.evaluate((el) => getComputedStyle(el).paddingRight),
+    "0px",
+  );
+  await key("Escape");
+  await popup.waitFor({ state: "hidden" });
   await page.getByLabel("Change country").first().click();
   const menu = await page.getByRole("listbox").boundingBox();
   assert.ok(menu.x >= 0 && menu.x + menu.width <= 375);
