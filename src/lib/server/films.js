@@ -75,6 +75,10 @@ export async function lookup(input, env) {
       "movie/" + f.tmdb + "?append_to_response=watch/providers,credits",
     );
     f.runtime = m.runtime || f.runtime;
+    f.productionCountries =
+      m.production_countries
+        ?.map((country) => country.iso_3166_1)
+        .filter((code) => /^[A-Z]{2}$/.test(code)) ?? f.productionCountries;
     f.genres = m.genres?.map((genre) => genre.name) ?? f.genres;
     const directors = m.credits?.crew
       ?.filter((person) => person.job === "Director")

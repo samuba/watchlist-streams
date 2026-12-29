@@ -750,7 +750,9 @@
             {[
               film.year,
               runtimeLabel(film.runtime),
-              countryName.of(data.country),
+              film.productionCountries
+                ?.map((code) => countryName.of(code))
+                .join(", "),
             ]
               .filter(Boolean)
               .join(" · ")}

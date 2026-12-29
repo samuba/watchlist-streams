@@ -19,6 +19,16 @@ try {
     timeout: 60000,
   });
   await waitForFilms(18);
+  for (const [title, production] of [
+    ["Dune: Part Two", "United States"],
+    ["Perfect Days", "Germany, Japan"],
+  ]) {
+    await page.locator(".movie").filter({ hasText: title }).first().click();
+    const details = page.locator(".film-facts");
+    assert.equal((await details.innerText()).split(" · ").at(-1), production);
+    await key("Escape");
+    await details.waitFor({ state: "detached" });
+  }
   const entries = await page.evaluate(async () => {
     const { agent } = await import("/src/lib/ui-test-bridge.js");
     return agent
