@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { json, error } from "@sveltejs/kit";
 import { readPage } from "#lib/server/films.js";
+import { enqueueImport } from "#lib/server/importer.js";
 import { sanitizeDescription } from "#lib/description.js";
 import { missingDescriptionColumn } from "#lib/server/lists.js";
 
@@ -21,6 +22,18 @@ export async function POST({ request }) {
   )
     error(401, "Unauthorized");
   const body = await request.json();
+  if (body.action === "enqueue") {
+    const ids = body.id
+      ? [body.id]
+      : (await db.prepare("select id from lists").all()).results.map(
+          (x) => x.id,
+        );
+    const queued = [];
+    for (const id of ids) {
+      if (await enqueueImport(env, id, { reset: true })) queued.push(id);
+    }
+    return json({ queued });
+  }
   if (!body.id && body.action !== "film")
     return json({
       ids: (await db.prepare("select id from lists").all()).results.map(

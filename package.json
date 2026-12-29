@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
+    "build": "vite build && node scripts/patch-worker.mjs",
     "check": "svelte-kit sync && svelte-check",
     "deploy": "npm run build && npm run db:migrate && wrangler deploy",
     "db:migrate": "node scripts/migrate-remote.mjs",

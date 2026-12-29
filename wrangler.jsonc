@@ -18,4 +18,18 @@
       "database_id": "fc9bdff9-aa0e-4196-b4f2-670ccc5dfa56",
     },
   ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "LIST_IMPORTER",
+        "class_name": "ListImporter",
+      },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["ListImporter"],
+    },
+  ],
 }

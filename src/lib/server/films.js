@@ -1,5 +1,43 @@
 import { key, lookup } from "./lookup.js";
 export { fetchTMDB, key, lookup } from "./lookup.js";
+
+const filmKeySql = `CASE
+  WHEN json_extract(je.value, '$.slug') IS NOT NULL THEN 'lb:' || json_extract(je.value, '$.slug')
+  WHEN json_extract(je.value, '$.imdb') IS NOT NULL THEN json_extract(je.value, '$.imdb')
+  ELSE 'search:' || COALESCE(json_extract(je.value, '$.title'), '') || ':' || COALESCE(json_extract(je.value, '$.year'), '')
+END`;
+
+export async function nextMissingFilm(db, id, minOffset = 0) {
+  const row = await db
+    .prepare(
+      `select cast(je.key as integer) as idx, je.value as item
+       from lists l, json_each(l.items) je
+       left join films f on f.key = ${filmKeySql}
+       where l.id = ? and cast(je.key as integer) >= ? and f.key is null
+       order by cast(je.key as integer)
+       limit 1`,
+    )
+    .bind(id, minOffset)
+    .first();
+  return row ? { idx: row.idx, item: JSON.parse(row.item) } : null;
+}
+
+export async function listProgress(db, id) {
+  const row = await db
+    .prepare(
+      `select json_array_length(l.items) as total,
+       (
+         select count(*)
+         from json_each(l.items) je
+         join films f on f.key = ${filmKeySql}
+       ) as loaded
+       from lists l where l.id = ?`,
+    )
+    .bind(id)
+    .first();
+  return row ? { total: row.total, loaded: row.loaded } : null;
+}
+
 export async function readPage(db, id, offset, limit, owner = null) {
   const row = await db
     .prepare(

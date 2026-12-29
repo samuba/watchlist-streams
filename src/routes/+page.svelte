@@ -54,6 +54,8 @@
   import "../style.css";
   import { resolve } from "$app/paths";
   import { goto, refreshAll } from "$app/navigation";
+  import { untrack } from "svelte";
+  import { fetchFilms } from "#lib/pages.js";
   import {
     ChevronDown,
     Search,
@@ -228,6 +230,10 @@
     });
   }
   let progress = $state(null);
+  let backgroundImport = $state(null);
+  let pollTrigger = $state(0);
+  let loadedCount = $derived(records.filter((f) => f.updated).length);
+  let missingCount = $derived(records.length - loadedCount);
   let notesEl = $state();
   let notesOpen = $state(false);
   let notesLong = $state(false);
@@ -251,6 +257,63 @@
     observer.observe(el);
     return () => observer.disconnect();
   });
+  async function reloadRecords(id, country, count) {
+    const next = await fetchFilms(async (offset) => {
+      const params = new URLSearchParams({
+        id,
+        country,
+        offset: String(offset),
+      });
+      const response = await fetch("/api/films?" + params);
+      if (!response.ok) throw Error("Could not refresh list.");
+      return response.json();
+    }, count);
+    if (data.selected?.id === id && data.country === country) records = next;
+  }
+  $effect(() => {
+    const id = data.selected?.id;
+    const country = data.country;
+    pollTrigger;
+    if (!id) {
+      backgroundImport = null;
+      return;
+    }
+    const hasMissing = untrack(
+      () =>
+        records.some((f) => !f.updated) ||
+        Boolean(backgroundImport?.active),
+    );
+    if (!hasMissing) {
+      backgroundImport = null;
+      return;
+    }
+    let cancelled = false;
+    let timer;
+    let lastLoaded = untrack(() => records.filter((f) => f.updated).length);
+    async function poll() {
+      try {
+        const res = await fetch(
+          "/api/films?" + new URLSearchParams({ id, status: "1" }),
+        );
+        if (!res.ok || cancelled) return;
+        const status = await res.json();
+        if (cancelled) return;
+        backgroundImport = status.active ? status : null;
+        if (status.loaded > lastLoaded) {
+          lastLoaded = status.loaded;
+          await reloadRecords(id, country, status.total).catch(() => {});
+        }
+        if (status.active && !cancelled) timer = setTimeout(poll, 3000);
+      } catch {
+        if (!cancelled) backgroundImport = null;
+      }
+    }
+    void poll();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  });
   async function fill(id, count) {
     const country = data.country;
     let incomplete = false;
@@ -272,6 +335,20 @@
         message = "Remaining films will be checked on the next daily refresh.";
     }
   }
+  function resumeImport() {
+    const id = data.selected?.id;
+    const count = records.length;
+    if (!id) return;
+    return run(async () => {
+      const out = await post({ action: "resume", id });
+      if (out.background) {
+        backgroundImport = { active: true, loaded: loadedCount, total: count };
+        pollTrigger += 1;
+      } else {
+        void fill(id, count);
+      }
+    });
+  }
   function save() {
     return run(async () => {
       const out = await post(
@@ -281,7 +358,12 @@
       );
       close();
       await choose(out.id);
-      void fill(out.id, out.count);
+      if (out.background) {
+        backgroundImport = { active: true, loaded: 0, total: out.count };
+        pollTrigger += 1;
+      } else {
+        void fill(out.id, out.count);
+      }
     });
   }
   function accountAction(action) {
@@ -547,7 +629,21 @@
         Edit
       </Button>
     {/if}
-    {#if progress}
+    {#if backgroundImport?.active}
+      <Progress
+        class="mb-4 text-sm text-emerald-300"
+        value={backgroundImport.loaded}
+        max={backgroundImport.total}
+      >
+        <ProgressLabel>
+          Checking availability in the background · {backgroundImport.loaded} of
+          {backgroundImport.total} (you can close this tab)
+        </ProgressLabel>
+        <ProgressTrack class="h-1 mt-2 bg-zinc-800">
+          <ProgressIndicator class="h-full bg-emerald-300" />
+        </ProgressTrack>
+      </Progress>
+    {:else if progress}
       <Progress
         class="mb-4 text-sm text-emerald-300"
         value={progress.offset}
@@ -560,6 +656,21 @@
           <ProgressIndicator class="h-full bg-emerald-300" />
         </ProgressTrack>
       </Progress>
+    {:else if missingCount > 0 && data.email}
+      <div class="mb-4 flex flex-wrap items-center gap-3 text-sm text-zinc-300">
+        <span>
+          {missingCount}
+          {missingCount === 1 ? "film still needs" : "films still need"}
+          availability data.
+        </span>
+        <Button
+          class="text-emerald-300 underline underline-offset-4"
+          disabled={busy}
+          onclick={resumeImport}
+        >
+          Check remaining films
+        </Button>
+      </div>
     {/if}
     {#if data.selected.warning || (!modal && message)}<p class="notice">
         {data.selected.warning || message}

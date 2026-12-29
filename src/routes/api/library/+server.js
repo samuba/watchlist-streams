@@ -11,6 +11,7 @@ import {
   hydrate,
   readPage,
 } from "#lib/server/films.js";
+import { enqueueImport, removeImport } from "#lib/server/importer.js";
 export async function POST(event) {
   const { request, cookies, url } = event;
   if (request.headers.get("origin") !== url.origin) error(403, "Forbidden");
@@ -77,7 +78,18 @@ export async function POST(event) {
       .prepare(sql + " where id=? and owner=?")
       .bind(b.id, user.id)
       .run();
+    if (b.action === "remove") await removeImport(env, b.id);
     return json({});
+  }
+  if (b.action === "resume") {
+    if (typeof b.id !== "string" || !b.id) error(400, "Invalid request");
+    const row = await db
+      .prepare("select id from lists where id=? and (public=1 or owner=?)")
+      .bind(b.id, user.id)
+      .first();
+    if (!row) error(404, "List not found");
+    const background = await enqueueImport(env, b.id, { reset: true });
+    return json({ id: b.id, background });
   }
   if (b.action === "fill") {
     if (
@@ -154,5 +166,6 @@ export async function POST(event) {
       )
       .run();
   }
-  return json({ id, count: list.items.length });
+  const background = await enqueueImport(env, id);
+  return json({ id, count: list.items.length, background });
 }
