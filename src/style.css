@@ -468,6 +468,12 @@ footer a {
 .film-popup {
   width: min(525px, 92vw);
 }
+@media (width > 520px) {
+  .film-header > img {
+    width: clamp(110px, 24vw, 140px);
+    flex-shrink: 0;
+  }
+}
 .popup .film-facts {
   font-weight: 550;
   color: #eeeef2;
