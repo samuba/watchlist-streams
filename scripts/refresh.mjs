@@ -40,6 +40,36 @@ export async function callRefresh(body, options = {}) {
   throw Error(last);
 }
 
+function listLabel(list) {
+  if (list?.public) return list.name || list.id || "public list";
+  if (list?.id) return "private list " + list.id;
+  return "unknown list";
+}
+
+function entryLabel(item, isPublic) {
+  if (!isPublic || !item) return "";
+  const title = item.title || item.slug || item.imdb;
+  if (!title) return "";
+  return item.year ? title + " (" + item.year + ")" : String(title);
+}
+
+function filmCount(count) {
+  const n = count ?? 0;
+  return n + (n === 1 ? " film" : " films");
+}
+
+function progressLine(list, done, total, item) {
+  const entry = entryLabel(item, Boolean(list.public));
+  return (
+    listLabel(list) +
+    ": " +
+    done +
+    "/" +
+    (total ?? "?") +
+    (entry ? " " + entry : "")
+  );
+}
+
 export async function runRefresh(options = {}) {
   const token = (
     options.token ??
@@ -50,12 +80,39 @@ export async function runRefresh(options = {}) {
   const call = (body) => callRefresh(body, options);
   const lookupFilm = options.lookup ?? lookup;
   const loadSource = options.importUrl ?? importUrl;
-  const { ids } = await call({});
+  const log = options.log ?? console.log;
+  const logError = options.error ?? console.error;
+  const listed = await call({});
+  const ids = listed.ids ?? [];
+  const listedById = new Map(
+    (listed.lists ?? []).map((list) => [list.id, list]),
+  );
   let failures = 0;
-  for (const id of ids) {
+  log("Refreshing " + ids.length + (ids.length === 1 ? " list" : " lists"));
+  for (let index = 0; index < ids.length; index++) {
+    const id = ids[index];
+    let info = { id, ...listedById.get(id) };
     try {
       const first = await call({ id, offset: 0 });
+      info = {
+        id,
+        name: first.name ?? info.name,
+        public: first.public ?? info.public,
+        count: first.count,
+      };
+      log(
+        "List " +
+          (index + 1) +
+          "/" +
+          ids.length +
+          ": " +
+          listLabel(info) +
+          " (" +
+          filmCount(first.count) +
+          ")",
+      );
       if (first.source) {
+        log("Reloading source for " + listLabel(info));
         try {
           const result = await loadSource(first.source);
           if (!result.items.length || result.items.length > 3000) throw Error();
@@ -65,30 +122,52 @@ export async function runRefresh(options = {}) {
             items: result.items,
             description: result.description || "",
           });
+          info.count = result.items.length;
+          log(
+            "Reloaded " +
+              listLabel(info) +
+              ": " +
+              filmCount(result.items.length),
+          );
         } catch {
           await call({ id, action: "warning" });
+          logError(
+            "Could not reload source for " +
+              listLabel(info) +
+              "; keeping the saved list",
+          );
           failures++;
         }
       }
       for (let offset = 0; ; offset++) {
         const page = await call({ id, offset });
+        info = {
+          ...info,
+          name: page.name ?? info.name,
+          public: page.public ?? info.public,
+          count: page.count ?? info.count,
+        };
         if (!page.item) break;
+        const line = progressLine(info, offset + 1, info.count, page.item);
+        log(line);
         try {
           const film = await lookupFilm(page.item, { TMDB_TOKEN: token });
           delete film.title;
           if (!film.tmdb) throw Error("Missing metadata");
           await call({ action: "film", key: key(page.item), film });
         } catch {
+          logError("Failed " + line);
           failures++;
         }
         if (!page.more) break;
       }
+      log("Finished " + listLabel(info));
     } catch (e) {
-      console.error(e.message);
+      logError(listLabel(info) + ": " + e.message);
       failures++;
     }
   }
-  console.log("Lists checked:", ids.length, "Failures:", failures);
+  log("Lists checked:", ids.length, "Failures:", failures);
   return { ids: ids.length, failures };
 }
 

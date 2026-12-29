@@ -229,3 +229,108 @@ test("refresh reads TMDB_API_KEY from the environment", async () => {
     await server.close();
   }
 });
+
+test("refresh logs the current list, progress and public entries", async () => {
+  const logs = [];
+  const errors = [];
+  const lists = {
+    snapshot: {
+      name: "Weekend Watchlist",
+      public: true,
+      items: [
+        { title: "Dune: Part Two", year: "2024", tmdb: 693134 },
+        { title: "Heat", year: "1995", tmdb: 949 },
+      ],
+    },
+    hidden: {
+      name: "Secret Queue",
+      public: false,
+      items: [{ slug: "jackie-brown", title: "Jackie Brown", year: "1997" }],
+    },
+  };
+  const server = await listen(async (req, res) => {
+    const body = JSON.parse(
+      await new Promise((resolve) => {
+        let data = "";
+        req.on("data", (chunk) => (data += chunk));
+        req.on("end", () => resolve(data));
+      }),
+    );
+    res.setHeader("content-type", "application/json");
+    if (!body.id && body.action !== "film") {
+      res.end(
+        JSON.stringify({
+          ids: ["snapshot", "hidden"],
+          lists: [
+            { id: "snapshot", name: "Weekend Watchlist", public: true },
+            { id: "hidden", name: "Secret Queue", public: false },
+          ],
+        }),
+      );
+      return;
+    }
+    if (body.action === "source") {
+      lists.snapshot.items = body.items;
+      res.end(JSON.stringify({ count: body.items.length }));
+      return;
+    }
+    if (body.action === "film") {
+      res.end(JSON.stringify({ saved: true }));
+      return;
+    }
+    const list = lists[body.id];
+    res.end(
+      JSON.stringify({
+        source:
+          body.id === "snapshot"
+            ? "https://letterboxd.com/samuba/watchlist/"
+            : null,
+        name: list.name,
+        public: list.public,
+        count: list.items.length,
+        item: list.items[body.offset] || null,
+        more: body.offset + 1 < list.items.length,
+      }),
+    );
+  });
+  try {
+    const result = await runRefresh({
+      url: server.url,
+      secret: "secret",
+      token: "tmdb-token",
+      wait: async () => {},
+      log: (...args) => logs.push(args.join(" ")),
+      error: (...args) => errors.push(args.join(" ")),
+      importUrl: async () => ({
+        items: [
+          { title: "Dune: Part Two", year: "2024", tmdb: 693134 },
+          { title: "Heat", year: "1995", tmdb: 949 },
+          { title: "Source Code", year: "2011", tmdb: 1 },
+        ],
+      }),
+      lookup: async (item) => ({ ...item, tmdb: item.tmdb || 1, regions: {} }),
+    });
+    assert.equal(result.failures, 0);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(logs, [
+      "Refreshing 2 lists",
+      "List 1/2: Weekend Watchlist (2 films)",
+      "Reloading source for Weekend Watchlist",
+      "Reloaded Weekend Watchlist: 3 films",
+      "Weekend Watchlist: 1/3 Dune: Part Two (2024)",
+      "Weekend Watchlist: 2/3 Heat (1995)",
+      "Weekend Watchlist: 3/3 Source Code (2011)",
+      "Finished Weekend Watchlist",
+      "List 2/2: private list hidden (1 film)",
+      "private list hidden: 1/1",
+      "Finished private list hidden",
+      "Lists checked: 2 Failures: 0",
+    ]);
+    assert.equal(
+      logs.some((line) => /Secret Queue|Jackie Brown/.test(line)),
+      false,
+    );
+  } finally {
+    await server.close();
+  }
+});

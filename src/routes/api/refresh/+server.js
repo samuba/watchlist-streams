@@ -8,7 +8,7 @@ import { missingDescriptionColumn } from "#lib/server/lists.js";
 async function listMeta(db, id) {
   return db
     .prepare(
-      "select source, owner, json_array_length(items) as count from lists where id=?",
+      "select source, owner, name, public, json_array_length(items) as count from lists where id=?",
     )
     .bind(id)
     .first();
@@ -34,12 +34,19 @@ export async function POST({ request }) {
     }
     return json({ queued });
   }
-  if (!body.id && body.action !== "film")
+  if (!body.id && body.action !== "film") {
+    const results = (
+      await db.prepare("select id, name, public from lists").all()
+    ).results;
     return json({
-      ids: (await db.prepare("select id from lists").all()).results.map(
-        (x) => x.id,
-      ),
+      ids: results.map((x) => x.id),
+      lists: results.map((x) => ({
+        id: x.id,
+        name: x.name,
+        public: Boolean(x.public),
+      })),
     });
+  }
   if (body.action === "film") {
     if (
       typeof body.key !== "string" ||
@@ -116,6 +123,8 @@ export async function POST({ request }) {
   if (!items) error(404, "List not found");
   return json({
     source: meta.source,
+    name: meta.name,
+    public: Boolean(meta.public),
     count: meta.count,
     item: items[0] || null,
     more: offset + 1 < meta.count,
