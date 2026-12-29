@@ -1,9 +1,6 @@
-import starter from "../starter.json";
 import { key, lookup } from "./lookup.js";
 export { fetchTMDB, key, lookup } from "./lookup.js";
 export async function readPage(db, id, offset, limit, owner = null) {
-  if (id === "starter")
-    return owner ? null : starter.slice(offset, offset + limit);
   const row = await db
     .prepare(
       `select (

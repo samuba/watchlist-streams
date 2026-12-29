@@ -1,11 +1,8 @@
 import { env } from "cloudflare:workers";
 import { json, error } from "@sveltejs/kit";
 import { readPage } from "#lib/server/films.js";
-import starter from "#lib/starter.json";
 
 async function listMeta(db, id) {
-  if (id === "starter")
-    return { source: null, owner: null, count: starter.length };
   return db
     .prepare(
       "select source, owner, json_array_length(items) as count from lists where id=?",
@@ -24,12 +21,9 @@ export async function POST({ request }) {
   const body = await request.json();
   if (!body.id && body.action !== "film")
     return json({
-      ids: [
-        "starter",
-        ...(await db.prepare("select id from lists").all()).results.map(
-          (x) => x.id,
-        ),
-      ],
+      ids: (await db.prepare("select id from lists").all()).results.map(
+        (x) => x.id,
+      ),
     });
   if (body.action === "film") {
     if (
@@ -51,7 +45,6 @@ export async function POST({ request }) {
   if (!meta) error(404, "List not found");
   if (body.action === "source") {
     if (
-      body.id === "starter" ||
       !Array.isArray(body.items) ||
       !body.items.length ||
       body.items.length > 3000
@@ -66,14 +59,13 @@ export async function POST({ request }) {
     return json({ count: body.items.length });
   }
   if (body.action === "warning") {
-    if (body.id !== "starter")
-      await db
-        .prepare("update lists set warning=? where id=?")
-        .bind(
-          "Could not reload the source. Showing the last saved list.",
-          body.id,
-        )
-        .run();
+    await db
+      .prepare("update lists set warning=? where id=?")
+      .bind(
+        "Could not reload the source. Showing the last saved list.",
+        body.id,
+      )
+      .run();
     return json({ warning: true });
   }
   const offset = body.offset ?? 0;

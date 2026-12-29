@@ -21,7 +21,7 @@ test("refresh stores lookups from the runner and reloads list sources there", as
   const sources = [];
   const warnings = [];
   const lists = {
-    starter: [{ title: "Dune: Part Two", tmdb: 693134 }],
+    snapshot: [{ title: "Dune: Part Two", tmdb: 693134 }],
     watchlist: [{ slug: "jackie-brown", title: "Jackie Brown", year: "1997" }],
   };
   const server = await listen(async (req, res) => {
@@ -39,7 +39,7 @@ test("refresh stores lookups from the runner and reloads list sources there", as
       return;
     }
     if (!body.id && body.action !== "film") {
-      res.end(JSON.stringify({ ids: ["starter", "watchlist"] }));
+      res.end(JSON.stringify({ ids: ["snapshot", "watchlist"] }));
       return;
     }
     if (body.action === "source") {
@@ -157,7 +157,7 @@ test("refresh reports the last Worker status after retries", async () => {
   await assert.rejects(
     () =>
       callRefresh(
-        { id: "starter", offset: 0 },
+        { id: "snapshot", offset: 0 },
         {
           url: "https://example.test/api/refresh",
           secret: "secret",

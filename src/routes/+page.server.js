@@ -1,6 +1,5 @@
 import { env } from "cloudflare:workers";
 import { identity } from "#lib/server/auth.js";
-import starter from "#lib/starter.json";
 import { countries } from "#lib/shared.js";
 export async function load(event) {
   const { url, cookies, setHeaders } = event;
@@ -29,12 +28,6 @@ export async function load(event) {
       providers = JSON.parse(preferences?.providers ?? "null");
     }
   }
-  lists.push({
-    id: "starter",
-    name: "Staff Picks",
-    public: 1,
-    count: starter.length,
-  });
   const selected =
     lists.find((l) => l.id === url.searchParams.get("list")) || lists[0];
   country = countries.includes(country) ? country : "DE";

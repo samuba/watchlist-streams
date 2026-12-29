@@ -285,11 +285,11 @@
     let incomplete = false;
     try {
       for (let offset = 0; offset < count; offset++) {
-        if (data.selected.id !== id || data.country !== country) break;
+        if (data.selected?.id !== id || data.country !== country) break;
         if (records[offset]?.updated) continue;
         progress = { offset, count };
         const item = await post({ action: "fill", id, offset, country });
-        if (data.selected.id !== id || data.country !== country) break;
+        if (data.selected?.id !== id || data.country !== country) break;
         if (item.updated) records = records.with(offset, item);
         else incomplete = true;
       }
@@ -423,13 +423,15 @@
       <img src="/mark.svg" alt="" />Watchlist<span>Streams</span>
     </a>
     <div class="tools flex items-center gap-6">
-      <InputGroup class="search">
-        <Search size={18} /><Input
-          aria-label="Search films"
-          placeholder="Title, director or cast"
-          bind:value={query}
-        /><InputClear aria-label="Clear search"><X size={15} /></InputClear>
-      </InputGroup>
+      {#if data.selected}
+        <InputGroup class="search">
+          <Search size={18} /><Input
+            aria-label="Search films"
+            placeholder="Title, director or cast"
+            bind:value={query}
+          /><InputClear aria-label="Clear search"><X size={15} /></InputClear>
+        </InputGroup>
+      {/if}
       <Select value={data.country} onValueChange={region}>
         <SelectTrigger
           class="flex items-center gap-2"
@@ -457,168 +459,177 @@
   </div>
 </header>
 <main class="wrap">
-  <div class="flex items-center justify-between gap-3">
-    <div class="min-w-0">
-      <Select value={data.selected.id} onValueChange={choose}>
-        <SelectTrigger class="heading" aria-label="Watchlist">
-          <h1>{data.selected.name}</h1>
-          <ChevronDown size={25} /><span class="count">
-            {films.length} films
-          </span>
-        </SelectTrigger>
-        {@render options(
-          data.lists.map((l) => ({
-            value: l.id,
-            label: l.name + (l.public ? "" : " · Private"),
-          })),
-          "start",
-        )}
-      </Select>
+  {#if !data.selected}
+    <div class="empty">
+      <h1>No lists yet</h1>
+      <p>Add a watchlist to see where your films are available.</p>
+      <Button class="primary" onclick={add}><Plus size={19} /> Add list</Button>
     </div>
-    <Button class="primary" onclick={add}><Plus size={19} /> Add list</Button>
-  </div>
-  {#if data.selected.mine}<Button
-      class="manage"
-      onclick={() => show("Manage list")}
-    >
-      {#if data.selected.public}<Globe size={14} />Public{:else}<Lock
-          size={14}
-        />Private{/if} · Manage list
-    </Button>{/if}
-  <div class="toolbar">
-    <div class="flex items-center gap-2">
-      <SegmentedControl
-        aria-label="Availability"
-        class="flex gap-2"
-        bind:value={mode}
-      >
-        {#each modes as m (m)}<SegmentedControlItem class="pill" value={m}>
-            {m}
-          </SegmentedControlItem>{/each}
-      </SegmentedControl>
-      {#if mode !== "All films"}
-        <Select bind:value={provider}>
-          <SelectTrigger
-            class={["pill filter", { active: provider !== "All providers" }]}
-            aria-label="Filter by provider"
-          >
-            <SlidersHorizontal size={15} /><span>
-              {provider === "All providers" ? "Providers" : provider}
-            </span><ChevronDown size={14} />
-          </SelectTrigger>
-          {@render options(providers, "start")}
-        </Select>
-      {/if}
-    </div>
-    <div class="right-tools flex items-center">
-      <Select bind:value={sort}>
-        <SelectTrigger class="sort" aria-label="Sort films">
-          <ArrowDownWideNarrow size={18} /><span>{sort}</span><ChevronDown
-            size={14}
-          />
-        </SelectTrigger>
-        {@render options(sorts, "end")}
-      </Select>
-      <SegmentedControl
-        class="views"
-        aria-label="Film layout"
-        bind:value={view}
-      >
-        <SegmentedControlItem value="grid" aria-label="Grid view">
-          <LayoutGrid size={18} />
-        </SegmentedControlItem>
-        <SegmentedControlItem value="list" aria-label="List view">
-          <List size={20} />
-        </SegmentedControlItem>
-      </SegmentedControl>
-    </div>
-  </div>
-  {#if saved}
-    <Button class="mb-5 text-sm text-emerald-300" onclick={editProviders}>
-      {saved.length} selected {saved.length === 1 ? "provider" : "providers"} · Edit
-    </Button>
-  {/if}
-  {#if progress}
-    <Progress
-      class="mb-4 text-sm text-emerald-300"
-      value={progress.offset}
-      max={progress.count}
-    >
-      <ProgressLabel>
-        Checking availability · {progress.offset} of {progress.count}
-      </ProgressLabel>
-      <ProgressTrack class="h-1 mt-2 bg-zinc-800">
-        <ProgressIndicator class="h-full bg-emerald-300" />
-      </ProgressTrack>
-    </Progress>
-  {/if}
-  {#if data.selected.warning || (!modal && message)}<p class="notice">
-      {data.selected.warning || message}
-    </p>{/if}
-  <section class={["movies", { rows }]}>
-    {#each results as f (f.i)}
-      <div class="movie">
-        <Button
-          class="movie-trigger"
-          aria-label={f.title + " " + (f.year || "")}
-          onclick={() => {
-            film = f;
-            show("Film details");
-          }}
-        />
-        <div class="poster">
-          {#if f.poster}<img
-              loading={f.i < 12 ? "eager" : "lazy"}
-              src={f.poster}
-              alt={f.title}
-              class="art"
-            />{:else}<Clapperboard size={36} />{/if}
-          <div class="badges">
-            {#if f.o.included.length}
-              {#each f.o.included
-                .filter((p) => icons[p])
-                .slice(0, 3) as p (p)}{@render icon(p)}{/each}
-              {#if !f.o.included.some((p) => icons[p])}<span class="rental">
-                  {f.o.included[0]}
-                </span>{/if}
-            {:else if f.o.paid.length}<span class="rental">
-                {#if f.o.paid.includes("Amazon Video")}{@render icon(
-                    "Amazon Video",
-                  )}{/if}{f.o.rent.length ? "Rent" : "Buy"}{f.o.buy.length &&
-                f.o.rent.length
-                  ? " or buy"
-                  : ""}
-              </span>{:else if saved}<span class="rental">
-                {f.regions ? "Unavailable" : "Unchecked"}
-              </span>{/if}
-          </div>
-        </div>
-        <div class="info">
-          <div class="title">
-            <strong title={f.title}>{f.title}</strong><span>
-              {f.year || ""}
+  {:else}
+    <div class="flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <Select value={data.selected.id} onValueChange={choose}>
+          <SelectTrigger class="heading" aria-label="Watchlist">
+            <h1>{data.selected.name}</h1>
+            <ChevronDown size={25} /><span class="count">
+              {films.length} films
             </span>
-          </div>
-          {@render ratings(f)}
-        </div>
-        {#if rows}<span class="row-label">
-            {f.o.included.slice(0, 3).join(" · ") ||
-              (f.o.paid.length ? "Rent or buy" : "See details")}
-          </span><ChevronRight size={18} />{/if}
+          </SelectTrigger>
+          {@render options(
+            data.lists.map((l) => ({
+              value: l.id,
+              label: l.name + (l.public ? "" : " · Private"),
+            })),
+            "start",
+          )}
+        </Select>
       </div>
-    {:else}<div class="empty">
-        <p>No films match your filters.</p>
-        <Button
-          class="primary"
-          onclick={() => {
-            reset();
-            mode = "All films";
-          }}
+      <Button class="primary" onclick={add}><Plus size={19} /> Add list</Button>
+    </div>
+    {#if data.selected.mine}<Button
+        class="manage"
+        onclick={() => show("Manage list")}
+      >
+        {#if data.selected.public}<Globe size={14} />Public{:else}<Lock
+            size={14}
+          />Private{/if} · Manage list
+      </Button>{/if}
+    <div class="toolbar">
+      <div class="flex items-center gap-2">
+        <SegmentedControl
+          aria-label="Availability"
+          class="flex gap-2"
+          bind:value={mode}
         >
-          Clear filters
-        </Button>
-      </div>{/each}
-  </section>
+          {#each modes as m (m)}<SegmentedControlItem class="pill" value={m}>
+              {m}
+            </SegmentedControlItem>{/each}
+        </SegmentedControl>
+        {#if mode !== "All films"}
+          <Select bind:value={provider}>
+            <SelectTrigger
+              class={["pill filter", { active: provider !== "All providers" }]}
+              aria-label="Filter by provider"
+            >
+              <SlidersHorizontal size={15} /><span>
+                {provider === "All providers" ? "Providers" : provider}
+              </span><ChevronDown size={14} />
+            </SelectTrigger>
+            {@render options(providers, "start")}
+          </Select>
+        {/if}
+      </div>
+      <div class="right-tools flex items-center">
+        <Select bind:value={sort}>
+          <SelectTrigger class="sort" aria-label="Sort films">
+            <ArrowDownWideNarrow size={18} /><span>{sort}</span><ChevronDown
+              size={14}
+            />
+          </SelectTrigger>
+          {@render options(sorts, "end")}
+        </Select>
+        <SegmentedControl
+          class="views"
+          aria-label="Film layout"
+          bind:value={view}
+        >
+          <SegmentedControlItem value="grid" aria-label="Grid view">
+            <LayoutGrid size={18} />
+          </SegmentedControlItem>
+          <SegmentedControlItem value="list" aria-label="List view">
+            <List size={20} />
+          </SegmentedControlItem>
+        </SegmentedControl>
+      </div>
+    </div>
+    {#if saved}
+      <Button class="mb-5 text-sm text-emerald-300" onclick={editProviders}>
+        {saved.length} selected {saved.length === 1 ? "provider" : "providers"} ·
+        Edit
+      </Button>
+    {/if}
+    {#if progress}
+      <Progress
+        class="mb-4 text-sm text-emerald-300"
+        value={progress.offset}
+        max={progress.count}
+      >
+        <ProgressLabel>
+          Checking availability · {progress.offset} of {progress.count}
+        </ProgressLabel>
+        <ProgressTrack class="h-1 mt-2 bg-zinc-800">
+          <ProgressIndicator class="h-full bg-emerald-300" />
+        </ProgressTrack>
+      </Progress>
+    {/if}
+    {#if data.selected.warning || (!modal && message)}<p class="notice">
+        {data.selected.warning || message}
+      </p>{/if}
+    <section class={["movies", { rows }]}>
+      {#each results as f (f.i)}
+        <div class="movie">
+          <Button
+            class="movie-trigger"
+            aria-label={f.title + " " + (f.year || "")}
+            onclick={() => {
+              film = f;
+              show("Film details");
+            }}
+          />
+          <div class="poster">
+            {#if f.poster}<img
+                loading={f.i < 12 ? "eager" : "lazy"}
+                src={f.poster}
+                alt={f.title}
+                class="art"
+              />{:else}<Clapperboard size={36} />{/if}
+            <div class="badges">
+              {#if f.o.included.length}
+                {#each f.o.included
+                  .filter((p) => icons[p])
+                  .slice(0, 3) as p (p)}{@render icon(p)}{/each}
+                {#if !f.o.included.some((p) => icons[p])}<span class="rental">
+                    {f.o.included[0]}
+                  </span>{/if}
+              {:else if f.o.paid.length}<span class="rental">
+                  {#if f.o.paid.includes("Amazon Video")}{@render icon(
+                      "Amazon Video",
+                    )}{/if}{f.o.rent.length ? "Rent" : "Buy"}{f.o.buy.length &&
+                  f.o.rent.length
+                    ? " or buy"
+                    : ""}
+                </span>{:else if saved}<span class="rental">
+                  {f.regions ? "Unavailable" : "Unchecked"}
+                </span>{/if}
+            </div>
+          </div>
+          <div class="info">
+            <div class="title">
+              <strong title={f.title}>{f.title}</strong><span>
+                {f.year || ""}
+              </span>
+            </div>
+            {@render ratings(f)}
+          </div>
+          {#if rows}<span class="row-label">
+              {f.o.included.slice(0, 3).join(" · ") ||
+                (f.o.paid.length ? "Rent or buy" : "See details")}
+            </span><ChevronRight size={18} />{/if}
+        </div>
+      {:else}<div class="empty">
+          <p>No films match your filters.</p>
+          <Button
+            class="primary"
+            onclick={() => {
+              reset();
+              mode = "All films";
+            }}
+          >
+            Clear filters
+          </Button>
+        </div>{/each}
+    </section>
+  {/if}
   <footer>
     Availability by <a
       href="https://www.justwatch.com/"
@@ -762,7 +773,7 @@
       >
         {busy ? "Saving…" : "Save preferences"}
       </Button>
-    {:else if modal === "Manage list"}
+    {:else if modal === "Manage list" && data.selected}
       <p>{data.selected.name}</p>
       <Button
         class="option"

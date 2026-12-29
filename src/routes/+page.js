@@ -6,6 +6,7 @@ export const ssr = false;
 
 export async function load({ data, fetch }) {
   const { selected, country } = data;
+  if (!selected) return { ...data, films: [] };
   const films = await fetchFilms(async (offset) => {
     const params = new URLSearchParams({
       id: selected.id,

@@ -1,5 +1,20 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { basename } from "node:path";
+import films from "../tests/fixtures/films.json" with { type: "json" };
+
+const listId = crypto.randomUUID();
+function localQuery(sql) {
+  execFileSync(
+    "wrangler",
+    ["d1", "execute", "DB", "--local", "--command", sql],
+    {
+      env: { ...process.env, WRANGLER_SEND_METRICS: "false" },
+      stdio: "pipe",
+    },
+  );
+}
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1250, height: 800 } });
@@ -14,7 +29,15 @@ const waitForFilms = async (n) =>
   );
 page.setDefaultTimeout(5000);
 try {
-  await page.goto("http://localhost:5190/?list=starter", {
+  localQuery(
+    `INSERT INTO lists(id, name, public, items) VALUES ('${listId}', 'Test watchlist', 1, '${JSON.stringify(films).replaceAll("'", "''")}')`,
+  );
+  await page.route("**/posters/*.jpg", (route) =>
+    route.fulfill({
+      path: "tests/fixtures/posters/" + basename(route.request().url()),
+    }),
+  );
+  await page.goto("http://localhost:5190/?list=" + listId, {
     waitUntil: "networkidle",
     timeout: 60000,
   });
@@ -312,4 +335,5 @@ try {
   console.log("UI, keyboard, OTP and agent checks passed");
 } finally {
   await browser.close();
+  localQuery(`DELETE FROM lists WHERE id='${listId}'`);
 }

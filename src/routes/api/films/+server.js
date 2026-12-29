@@ -24,7 +24,7 @@ export async function GET(event) {
     const user = await identity(event);
     if (user) items = await readPage(db, id, offset, pageSize, user.id);
   }
-  if (!items) error(404, "List not found");
+  if (!items) return json({ message: "List not found" }, { status: 404 });
   return json(await hydrate(db, items, country), {
     headers: { "cache-control": "private, no-store" },
   });

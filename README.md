@@ -2,7 +2,7 @@
 
 [Open Watchlist Streams](https://watchlist-streams.szb.workers.dev) to browse public film lists, search by title, filter providers and compare subscription, free, rental and purchase offers. Germany is the default. Signed-in viewers can save their country and manage their lists.
 
-Search a list by title, international release title, director or cast member. Search ignores capitalization and Latin accents and respects availability and provider filters. Open a film and expand **Cast** to see credited actors. New lookups use TMDB titles, translations and credits, with Cinemeta as a fallback for cast names. Staff Picks and the initial public watchlist also include names and titles from Letterboxd.
+Search a list by title, international release title, director or cast member. Search ignores capitalization and Latin accents and respects availability and provider filters. Open a film and expand **Cast** to see credited actors. New lookups use TMDB titles, translations and credits, with Cinemeta as a fallback for cast names. The initial public watchlist also includes names and titles from Letterboxd.
 
 ## Provider preferences
 
@@ -32,8 +32,8 @@ The SvelteKit Cloudflare adapter builds the Worker and assets. The D1 binding an
 
 [GitHub Actions](.github/workflows/refresh.yml) runs daily at 04:23 UTC and supports manual dispatch. Set the repository Actions secrets `SYNC_SECRET` and `TMDB_TOKEN` to the same values as the Worker secrets. The job reloads public list sources and looks up each film on the runner, then stores the results through the authenticated endpoint. The Worker only reads and writes D1, which keeps each request within the Workers Free CPU budget. A failed source fetch keeps the saved list. Check the Actions log for reported failures. After changing the refresh flow, check that the Cloudflare deployment succeeded before the next scheduled run.
 
-For personal, noncommercial use. This product uses the TMDB API but is not endorsed or certified by TMDB. Posters and provider trademarks belong to their owners. The starter selection uses posters from MetaHub and provider icons from TMDB.
+For personal, noncommercial use. This product uses the TMDB API but is not endorsed or certified by TMDB. Posters and provider trademarks belong to their owners. Provider icons come from TMDB. Test posters come from MetaHub.
 
 ## UI checks
 
-The Svelte components use [ui-sdk](https://ui-sdk.dev) for interaction and focus management. Run `npx playwright install chromium` once. With the local D1 schema applied, start `npm run dev -- --port 5190` and run `npm run test:ui` in another terminal. This checks the starter list in Chromium, including keyboard navigation, the ui-sdk agent API and a simulated email-code response. The test bridge is imported only by the local browser test.
+The Svelte components use [ui-sdk](https://ui-sdk.dev) for interaction and focus management. Run `npx playwright install chromium` once. With the local D1 schema applied, start `npm run dev -- --port 5190` and run `npm run test:ui` in another terminal. This checks a temporary local test list in Chromium, including keyboard navigation, the ui-sdk agent API and a simulated email-code response. The test bridge is imported only by the local browser test.
