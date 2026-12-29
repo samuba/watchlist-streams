@@ -76,10 +76,11 @@ export async function runRefresh(options = {}) {
     process.env.TMDB_API_KEY ??
     process.env.TMDB_TOKEN
   )?.trim();
-  if (!token) throw Error("TMDB is not configured");
   const call = (body) => callRefresh(body, options);
   const lookupFilm = options.lookup ?? lookup;
   const loadSource = options.importUrl ?? importUrl;
+  const wait =
+    options.wait ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const log = options.log ?? console.log;
   const logError = options.error ?? console.error;
   const listed = await call({});
@@ -114,8 +115,21 @@ export async function runRefresh(options = {}) {
       if (first.source) {
         log("Reloading source for " + listLabel(info));
         try {
-          const result = await loadSource(first.source);
-          if (!result.items.length || result.items.length > 3000) throw Error();
+          let result;
+          let lastError;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+              result = await loadSource(first.source);
+              lastError = null;
+              break;
+            } catch (error) {
+              lastError = error;
+              if (attempt < 2) await wait(3000);
+            }
+          }
+          if (lastError) throw lastError;
+          if (!result.items.length || result.items.length > 3000)
+            throw Error("Source returned an invalid film list");
           await call({
             id,
             action: "source",
@@ -131,15 +145,22 @@ export async function runRefresh(options = {}) {
               ": " +
               filmCount(result.items.length),
           );
-        } catch {
+        } catch (error) {
           await call({ id, action: "warning" });
           logError(
             "Could not reload source for " +
               listLabel(info) +
-              "; keeping the saved list",
+              "; keeping the saved list" +
+              (error?.message ? ": " + error.message : ""),
           );
           failures++;
         }
+      }
+      if (!token) {
+        logError("TMDB is not configured");
+        failures++;
+        log("Finished " + listLabel(info));
+        continue;
       }
       for (let offset = 0; ; offset++) {
         const page = await call({ id, offset });

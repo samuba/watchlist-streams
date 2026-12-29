@@ -104,6 +104,143 @@ test("refresh stores lookups from the runner and reloads list sources there", as
   }
 });
 
+test("refresh replaces saved films with the current source list", async () => {
+  const films = [];
+  const lists = {
+    watchlist: [
+      { slug: "jackie-brown", title: "Jackie Brown", year: "1997" },
+      { slug: "heat", title: "Heat", year: "1995" },
+    ],
+  };
+  const server = await listen(async (req, res) => {
+    const body = JSON.parse(
+      await new Promise((resolve) => {
+        let data = "";
+        req.on("data", (chunk) => (data += chunk));
+        req.on("end", () => resolve(data));
+      }),
+    );
+    res.setHeader("content-type", "application/json");
+    if (!body.id && body.action !== "film") {
+      res.end(JSON.stringify({ ids: ["watchlist"] }));
+      return;
+    }
+    if (body.action === "source") {
+      lists.watchlist = body.items;
+      res.end(JSON.stringify({ count: body.items.length }));
+      return;
+    }
+    if (body.action === "film") {
+      films.push(body.key);
+      res.end(JSON.stringify({ saved: true }));
+      return;
+    }
+    const items = lists.watchlist;
+    res.end(
+      JSON.stringify({
+        source: "https://letterboxd.com/samuba/watchlist/",
+        name: "Watchlist",
+        public: true,
+        count: items.length,
+        item: items[body.offset] || null,
+        more: body.offset + 1 < items.length,
+      }),
+    );
+  });
+  try {
+    const result = await runRefresh({
+      url: server.url,
+      secret: "secret",
+      token: "tmdb-token",
+      wait: async () => {},
+      importUrl: async () => ({
+        items: [{ slug: "jackie-brown", title: "Jackie Brown", year: "1997" }],
+        name: "Watchlist",
+        sourceOwner: "samuba",
+      }),
+      lookup: async (item) => ({ ...item, tmdb: 1, regions: {} }),
+    });
+    assert.equal(result.failures, 0);
+    assert.deepEqual(lists.watchlist, [
+      { slug: "jackie-brown", title: "Jackie Brown", year: "1997" },
+    ]);
+    assert.deepEqual(films, ["lb:jackie-brown"]);
+  } finally {
+    await server.close();
+  }
+});
+
+test("refresh still replaces list membership when TMDB is not configured", async () => {
+  const previousKey = process.env.TMDB_API_KEY;
+  const previousToken = process.env.TMDB_TOKEN;
+  delete process.env.TMDB_API_KEY;
+  delete process.env.TMDB_TOKEN;
+  const lists = {
+    watchlist: [
+      { slug: "jackie-brown", title: "Jackie Brown", year: "1997" },
+      { slug: "heat", title: "Heat", year: "1995" },
+    ],
+  };
+  const films = [];
+  const server = await listen(async (req, res) => {
+    const body = JSON.parse(
+      await new Promise((resolve) => {
+        let data = "";
+        req.on("data", (chunk) => (data += chunk));
+        req.on("end", () => resolve(data));
+      }),
+    );
+    res.setHeader("content-type", "application/json");
+    if (!body.id && body.action !== "film") {
+      res.end(JSON.stringify({ ids: ["watchlist"] }));
+      return;
+    }
+    if (body.action === "source") {
+      lists.watchlist = body.items;
+      res.end(JSON.stringify({ count: body.items.length }));
+      return;
+    }
+    if (body.action === "film") {
+      films.push(body.key);
+      res.end(JSON.stringify({ saved: true }));
+      return;
+    }
+    const items = lists.watchlist;
+    res.end(
+      JSON.stringify({
+        source: "https://letterboxd.com/samuba/watchlist/",
+        count: items.length,
+        item: items[body.offset] || null,
+        more: body.offset + 1 < items.length,
+      }),
+    );
+  });
+  try {
+    const result = await runRefresh({
+      url: server.url,
+      secret: "secret",
+      wait: async () => {},
+      importUrl: async () => ({
+        items: [{ slug: "source-code", title: "Source Code", year: "2011" }],
+      }),
+      lookup: async () => {
+        throw Error("lookup should not run");
+      },
+    });
+    assert.equal(result.failures, 1);
+    assert.deepEqual(lists.watchlist, [
+      { slug: "source-code", title: "Source Code", year: "2011" },
+    ]);
+    assert.deepEqual(films, []);
+  } finally {
+    if (previousKey === undefined) delete process.env.TMDB_API_KEY;
+    else process.env.TMDB_API_KEY = previousKey;
+    if (previousToken === undefined) delete process.env.TMDB_TOKEN;
+    else process.env.TMDB_TOKEN = previousToken;
+    await server.close();
+  }
+});
+
 test("a blocked source keeps the saved list and records a warning", async () => {
   const warnings = [];
   const films = [];
