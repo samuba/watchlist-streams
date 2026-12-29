@@ -1,0 +1,176 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { callRefresh, runRefresh } from "../scripts/refresh.mjs";
+
+function listen(handler) {
+  const server = createServer(handler);
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      resolve({
+        url: "http://127.0.0.1:" + port + "/api/refresh",
+        close: () => new Promise((done) => server.close(done)),
+      });
+    });
+  });
+}
+
+test("refresh stores lookups from the runner and reloads list sources there", async () => {
+  const films = [];
+  const sources = [];
+  const warnings = [];
+  const lists = {
+    starter: [{ title: "Dune: Part Two", tmdb: 693134 }],
+    watchlist: [{ slug: "jackie-brown", title: "Jackie Brown", year: "1997" }],
+  };
+  const server = await listen(async (req, res) => {
+    const body = JSON.parse(
+      await new Promise((resolve) => {
+        let data = "";
+        req.on("data", (chunk) => (data += chunk));
+        req.on("end", () => resolve(data));
+      }),
+    );
+    res.setHeader("content-type", "application/json");
+    if (req.headers.authorization !== "Bearer secret") {
+      res.statusCode = 401;
+      res.end(JSON.stringify({ message: "Unauthorized" }));
+      return;
+    }
+    if (!body.id && body.action !== "film") {
+      res.end(JSON.stringify({ ids: ["starter", "watchlist"] }));
+      return;
+    }
+    if (body.action === "source") {
+      sources.push(body.items);
+      lists.watchlist = body.items;
+      res.end(JSON.stringify({ count: body.items.length }));
+      return;
+    }
+    if (body.action === "warning") {
+      warnings.push(body.id);
+      res.end(JSON.stringify({ warning: true }));
+      return;
+    }
+    if (body.action === "film") {
+      films.push(body);
+      res.end(JSON.stringify({ saved: true }));
+      return;
+    }
+    const items = lists[body.id];
+    res.end(
+      JSON.stringify({
+        source:
+          body.id === "watchlist"
+            ? "https://letterboxd.com/samuba/watchlist/"
+            : null,
+        count: items.length,
+        item: items[body.offset] || null,
+        more: body.offset + 1 < items.length,
+      }),
+    );
+  });
+  try {
+    const result = await runRefresh({
+      url: server.url,
+      secret: "secret",
+      token: "tmdb-token",
+      wait: async () => {},
+      importUrl: async () => ({
+        items: [
+          { slug: "jackie-brown", title: "Jackie Brown", year: "1997" },
+          { slug: "source-code", title: "Source Code", year: "2011" },
+        ],
+      }),
+      lookup: async (item) => ({ ...item, tmdb: item.tmdb || 1, regions: {} }),
+    });
+    assert.equal(result.failures, 0);
+    assert.equal(sources.length, 1);
+    assert.equal(sources[0].length, 2);
+    assert.deepEqual(
+      films.map((entry) => entry.key),
+      ["search:Dune: Part Two:", "lb:jackie-brown", "lb:source-code"],
+    );
+    assert.equal(warnings.length, 0);
+  } finally {
+    await server.close();
+  }
+});
+
+test("a blocked source keeps the saved list and records a warning", async () => {
+  const warnings = [];
+  const films = [];
+  const server = await listen(async (req, res) => {
+    const body = JSON.parse(
+      await new Promise((resolve) => {
+        let data = "";
+        req.on("data", (chunk) => (data += chunk));
+        req.on("end", () => resolve(data));
+      }),
+    );
+    res.setHeader("content-type", "application/json");
+    if (!body.id && body.action !== "film") {
+      res.end(JSON.stringify({ ids: ["watchlist"] }));
+      return;
+    }
+    if (body.action === "warning") {
+      warnings.push(body.id);
+      res.end(JSON.stringify({ warning: true }));
+      return;
+    }
+    if (body.action === "film") {
+      films.push(body.key);
+      res.end(JSON.stringify({ saved: true }));
+      return;
+    }
+    res.end(
+      JSON.stringify({
+        source: "https://letterboxd.com/samuba/watchlist/",
+        count: 1,
+        item: { slug: "jackie-brown", title: "Jackie Brown" },
+        more: false,
+      }),
+    );
+  });
+  try {
+    const result = await runRefresh({
+      url: server.url,
+      secret: "secret",
+      token: "tmdb-token",
+      wait: async () => {},
+      importUrl: async () => {
+        throw Error("blocked");
+      },
+      lookup: async (item) => ({ ...item, tmdb: 1 }),
+    });
+    assert.equal(result.failures, 1);
+    assert.deepEqual(warnings, ["watchlist"]);
+    assert.deepEqual(films, ["lb:jackie-brown"]);
+  } finally {
+    await server.close();
+  }
+});
+
+test("refresh reports the last Worker status after retries", async () => {
+  let attempts = 0;
+  await assert.rejects(
+    () =>
+      callRefresh(
+        { id: "starter", offset: 0 },
+        {
+          url: "https://example.test/api/refresh",
+          secret: "secret",
+          wait: async () => {},
+          fetch: async () => {
+            attempts++;
+            return new Response("Worker exceeded CPU time limit.", {
+              status: 503,
+            });
+          },
+        },
+      ),
+    /Refresh returned 503 Worker exceeded CPU time limit/,
+  );
+  assert.equal(attempts, 3);
+});

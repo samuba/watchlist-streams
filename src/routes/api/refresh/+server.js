@@ -1,7 +1,19 @@
 import { env } from "cloudflare:workers";
 import { json, error } from "@sveltejs/kit";
-import { readPage, updateFilms } from "#lib/server/films.js";
-import { importUrl } from "#lib/server/import.js";
+import { readPage } from "#lib/server/films.js";
+import starter from "#lib/starter.json";
+
+async function listMeta(db, id) {
+  if (id === "starter")
+    return { source: null, owner: null, count: starter.length };
+  return db
+    .prepare(
+      "select source, owner, json_array_length(items) as count from lists where id=?",
+    )
+    .bind(id)
+    .first();
+}
+
 export async function POST({ request }) {
   const db = env.DB;
   if (
@@ -9,8 +21,8 @@ export async function POST({ request }) {
     request.headers.get("authorization") !== "Bearer " + env.SYNC_SECRET
   )
     error(401, "Unauthorized");
-  const { id, offset } = await request.json();
-  if (!id)
+  const body = await request.json();
+  if (!body.id && body.action !== "film")
     return json({
       ids: [
         "starter",
@@ -19,40 +31,60 @@ export async function POST({ request }) {
         ),
       ],
     });
-  let warning = false;
-  if (!offset) {
-    const list = await db
-      .prepare("select source from lists where id=?")
-      .bind(id)
-      .first();
-    if (list?.source) {
-      try {
-        const result = await importUrl(list.source);
-        if (result.items.length > 3000) throw Error();
-        await db
-          .prepare("update lists set items=?,updated=?,warning=null where id=?")
-          .bind(JSON.stringify(result.items), Date.now(), id)
-          .run();
-      } catch {
-        warning = true;
-        await db
-          .prepare("update lists set warning=? where id=?")
-          .bind("Could not reload the source. Showing the last saved list.", id)
-          .run();
-      }
-    }
+  if (body.action === "film") {
+    if (
+      typeof body.key !== "string" ||
+      !body.key ||
+      !body.film ||
+      typeof body.film !== "object"
+    )
+      error(400, "Invalid film");
+    const data = JSON.stringify(body.film);
+    if (data.length > 200000) error(400, "Invalid film");
+    await db
+      .prepare("insert or replace into films(key,data,updated) values(?,?,?)")
+      .bind(body.key, data, Date.now())
+      .run();
+    return json({ saved: true });
   }
-  const owner = await db
-    .prepare("select owner from lists where id=?")
-    .bind(id)
-    .first();
-  const items = await readPage(db, id, offset, 2, owner?.owner);
+  const meta = await listMeta(db, body.id);
+  if (!meta) error(404, "List not found");
+  if (body.action === "source") {
+    if (
+      body.id === "starter" ||
+      !Array.isArray(body.items) ||
+      !body.items.length ||
+      body.items.length > 3000
+    )
+      error(400, "Invalid list");
+    const encoded = JSON.stringify(body.items);
+    if (encoded.length > 1500000) error(400, "Invalid list");
+    await db
+      .prepare("update lists set items=?,updated=?,warning=null where id=?")
+      .bind(encoded, Date.now(), body.id)
+      .run();
+    return json({ count: body.items.length });
+  }
+  if (body.action === "warning") {
+    if (body.id !== "starter")
+      await db
+        .prepare("update lists set warning=? where id=?")
+        .bind(
+          "Could not reload the source. Showing the last saved list.",
+          body.id,
+        )
+        .run();
+    return json({ warning: true });
+  }
+  const offset = body.offset ?? 0;
+  if (!Number.isInteger(offset) || offset < 0 || offset >= 3000)
+    error(400, "Invalid offset");
+  const items = await readPage(db, body.id, offset, 1, meta.owner);
   if (!items) error(404, "List not found");
-  const failed = await updateFilms(db, items.slice(0, 1), env);
   return json({
-    failed,
-    warning,
-    more: items.length > 1,
-    live: !!env.TMDB_TOKEN,
+    source: meta.source,
+    count: meta.count,
+    item: items[0] || null,
+    more: offset + 1 < meta.count,
   });
 }
