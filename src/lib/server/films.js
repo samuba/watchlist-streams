@@ -74,6 +74,9 @@ export async function lookup(input, env) {
     const m = await tmdb(
       "movie/" + f.tmdb + "?append_to_response=watch/providers",
     );
+    f.runtime = m.runtime || f.runtime;
+    f.genres = m.genres?.map((genre) => genre.name) ?? f.genres;
+    f.overview = m.overview || f.overview;
     f.imdb = m.imdb_id || f.imdb;
     f.year = m.release_date?.slice(0, 4) || f.year;
     if (m.poster_path)

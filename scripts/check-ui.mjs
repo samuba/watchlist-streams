@@ -68,6 +68,14 @@ try {
   await page.locator(".movie").first().click();
   const popup = page.getByRole("dialog");
   await popup.waitFor();
+  assert.match(await popup.locator(".film-facts").innerText(), /\d+h/);
+  assert.ok(await popup.locator(".film-genres").innerText());
+  assert.ok(await popup.locator(".synopsis").innerText());
+  await popup.evaluate(async (el) => {
+    await Promise.all(
+      el.getAnimations().map((animation) => animation.finished),
+    );
+  });
   const box = await popup.boundingBox();
   assert.ok(Math.abs(box.x + box.width / 2 - 625) < 2);
   await key("Escape");
@@ -78,6 +86,14 @@ try {
       .first()
       .evaluate((el) => el === document.activeElement),
   );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator(".movie").first().click();
+  assert.equal(
+    await popup.evaluate((el) => getComputedStyle(el).transitionDuration),
+    "0s",
+  );
+  await key("Escape");
+  await popup.waitFor({ state: "hidden" });
   await page.setViewportSize({ width: 375, height: 800 });
   await page.getByLabel("Change country").first().click();
   const menu = await page.getByRole("listbox").boundingBox();

@@ -433,6 +433,51 @@ footer a {
   background: #050609bd;
   backdrop-filter: blur(6px);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .popup {
+    transition:
+      opacity 145ms ease-out,
+      translate 200ms cubic-bezier(0.2, 0.9, 0.28, 1.12),
+      scale 200ms cubic-bezier(0.2, 0.9, 0.28, 1.12);
+  }
+  .popup[data-starting-style] {
+    opacity: 0;
+    translate: 0 15px;
+    scale: 0.955;
+  }
+  .popup[data-ending-style] {
+    opacity: 0;
+    translate: 0 5px;
+    scale: 0.98;
+    transition-duration: 95ms;
+    transition-timing-function: ease-in;
+  }
+  .popup::backdrop {
+    transition: opacity 150ms ease-out;
+  }
+  .popup:is([data-starting-style], [data-ending-style])::backdrop {
+    opacity: 0;
+  }
+  .popup[data-ending-style]::backdrop {
+    transition-duration: 95ms;
+  }
+}
+.film-popup {
+  width: min(525px, 92vw);
+}
+.popup .film-facts {
+  font-weight: 550;
+  color: #eeeef2;
+  margin-bottom: 6px;
+}
+.film-genres {
+  margin-bottom: 10px;
+}
+.popup .synopsis {
+  color: #d3d4dc;
+  font-size: 14px;
+  line-height: 1.55;
+}
 [data-slot="alert-dialog-title"],
 [data-slot="dialog-title"] {
   font-size: 23px;

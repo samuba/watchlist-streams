@@ -42,7 +42,10 @@
           "Videoload"
         ]
       }
-    }
+    },
+    "runtime": 167,
+    "genres": ["Science Fiction", "Adventure"],
+    "overview": "Follow the mythic journey of Paul Atreides as he unites with Chani and the Fremen while on a path of revenge against the conspirators who destroyed his family. Facing a choice between the love of his life and the fate of the known universe, Paul endeavors to prevent a terrible future only he can foresee."
   },
   {
     "title": "Perfect Days",
@@ -81,7 +84,10 @@
           "Verleihshop"
         ]
       }
-    }
+    },
+    "runtime": 124,
+    "genres": ["Drama"],
+    "overview": "Hirayama is content with his life as a toilet cleaner in Tokyo. Outside of his structured routine, he cherishes music on cassette tapes, books, and taking photos of trees. Through unexpected encounters, he reflects on finding beauty in the world."
   },
   {
     "title": "Oppenheimer",
@@ -115,7 +121,10 @@
           "Videoload"
         ]
       }
-    }
+    },
+    "runtime": 181,
+    "genres": ["Drama", "History", "War"],
+    "overview": "The story of J. Robert Oppenheimer's role in the development of the atomic bomb during World War II."
   },
   {
     "title": "Past Lives",
@@ -155,7 +164,10 @@
           "Rakuten TV"
         ]
       }
-    }
+    },
+    "runtime": 106,
+    "genres": ["Drama", "Romance"],
+    "overview": "After decades apart, childhood friends Nora and Hae Sung are reunited in New York for one fateful weekend as they confront notions of destiny, love, and the choices that make a life."
   },
   {
     "title": "The Grand Budapest Hotel",
@@ -195,7 +207,10 @@
           "Videoload"
         ]
       }
-    }
+    },
+    "runtime": 100,
+    "genres": ["Comedy", "Drama"],
+    "overview": "The Grand Budapest Hotel tells of a legendary concierge at a famous European hotel between the wars and his friendship with a young employee who becomes his trusted protégé. The story involves the theft and recovery of a priceless Renaissance painting, the battle for an enormous family fortune and the slow and then sudden upheavals that transformed Europe during the first half of the 20th century."
   },
   {
     "title": "The Boy and the Heron",
@@ -235,7 +250,10 @@
           "Verleihshop"
         ]
       }
-    }
+    },
+    "runtime": 124,
+    "genres": ["Animation", "Fantasy", "Drama"],
+    "overview": "While the Second World War rages, the teenage Mahito, haunted by his mother's tragic death, is relocated from Tokyo to the serene rural home of his new stepmother Natsuko, a woman who bears a striking resemblance to the boy's mother.  As he tries to adjust, this strange new world grows even stranger following the appearance of a persistent gray heron, who perplexes and bedevils Mahito, dubbing him the \"long-awaited one.\""
   },
   {
     "title": "Parasite",
@@ -285,7 +303,10 @@
           "Videoload"
         ]
       }
-    }
+    },
+    "runtime": 133,
+    "genres": ["Comedy", "Thriller", "Drama"],
+    "overview": "All unemployed, Ki-taek's family takes peculiar interest in the wealthy and glamorous Parks for their livelihood until they get entangled in an unexpected incident."
   },
   {
     "title": "Poor Things",
@@ -324,7 +345,10 @@
           "Videoload"
         ]
       }
-    }
+    },
+    "runtime": 141,
+    "genres": ["Science Fiction", "Romance", "Comedy"],
+    "overview": "Brought back to life by an unorthodox scientist, a young woman runs off with a lawyer on a whirlwind adventure across the continents. Free from the prejudices of her times, she grows steadfast in her purpose to stand for equality and liberation."
   },
   {
     "title": "Interstellar",
@@ -366,7 +390,10 @@
           "Videoload"
         ]
       }
-    }
+    },
+    "runtime": 169,
+    "genres": ["Adventure", "Drama", "Science Fiction"],
+    "overview": "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage."
   },
   {
     "title": "Anatomy of a Fall",
@@ -406,7 +433,10 @@
           "Videoload"
         ]
       }
-    }
+    },
+    "runtime": 151,
+    "genres": ["Thriller", "Mystery", "Crime"],
+    "overview": "A woman is suspected of her husband's murder, and their blind son faces a moral dilemma as the sole witness."
   },
   {
     "title": "Spider-Man: Across the Spider-Verse",
@@ -441,7 +471,10 @@
           "Videoload"
         ]
       }
-    }
+    },
+    "runtime": 140,
+    "genres": ["Animation", "Action", "Adventure", "Science Fiction"],
+    "overview": "After reuniting with Gwen Stacy, Brooklyn’s full-time, friendly neighborhood Spider-Man is catapulted across the Multiverse, where he encounters the Spider Society, a team of Spider-People charged with protecting the Multiverse's very existence. But when the heroes clash on how to handle a new threat, Miles finds himself pitted against the other Spiders and must set out on his own to save those he loves most."
   },
   {
     "title": "The Holdovers",
@@ -476,7 +509,10 @@
           "Videoload"
         ]
       }
-    }
+    },
+    "runtime": 133,
+    "genres": ["Drama", "Comedy"],
+    "overview": "A curmudgeonly instructor at a New England prep school is forced to remain on campus during Christmas break to babysit the handful of students with nowhere to go. Eventually, he forms an unlikely bond with one of them — a damaged, brainy troublemaker — and with the school’s head cook, who has just lost a son in Vietnam."
   },
   {
     "title": "Everything Everywhere All at Once",
@@ -514,7 +550,10 @@
           "Videoload"
         ]
       }
-    }
+    },
+    "runtime": 140,
+    "genres": ["Action", "Adventure", "Science Fiction"],
+    "overview": "An aging Chinese immigrant is swept up in an insane adventure, where she alone can save what's important to her by connecting with the lives she could have led in other universes."
   },
   {
     "title": "The Batman",
@@ -556,7 +595,10 @@
           "Videoload"
         ]
       }
-    }
+    },
+    "runtime": 177,
+    "genres": ["Crime", "Mystery", "Thriller"],
+    "overview": "In his second year of fighting crime, Batman uncovers corruption in Gotham City that connects to his own family while facing a serial killer known as the Riddler."
   },
   {
     "title": "Aftersun",
@@ -579,7 +621,10 @@
         "rent": ["Apple TV Store", "Amazon Video", "Rakuten TV"],
         "buy": ["Apple TV Store", "Amazon Video", "Rakuten TV"]
       }
-    }
+    },
+    "runtime": 101,
+    "genres": ["Drama"],
+    "overview": "Sophie reflects on the shared joy and private melancholy of a holiday she took with her father twenty years earlier. Memories fill the gaps between camcorder footages as she tries to reconcile the father she knew with the troubled man she didn't."
   },
   {
     "title": "La La Land",
@@ -620,7 +665,10 @@
           "Rakuten TV"
         ]
       }
-    }
+    },
+    "runtime": 129,
+    "genres": ["Comedy", "Drama", "Romance"],
+    "overview": "Mia, an aspiring actress, serves lattes to movie stars in between auditions and Sebastian, a jazz musician, scrapes by playing cocktail party gigs in dingy bars, but as success mounts they are faced with decisions that begin to fray the fragile fabric of their love affair, and the dreams they worked so hard to maintain in each other threaten to rip them apart."
   },
   {
     "title": "Whiplash",
@@ -656,7 +704,10 @@
           "Videoload"
         ]
       }
-    }
+    },
+    "runtime": 107,
+    "genres": ["Drama", "Music", "Thriller"],
+    "overview": "Under the direction of a ruthless instructor, a talented young drummer begins to pursue perfection at any cost, even his humanity."
   },
   {
     "title": "The Truman Show",
@@ -697,6 +748,9 @@
           "Sky Store"
         ]
       }
-    }
+    },
+    "runtime": 103,
+    "genres": ["Comedy", "Drama"],
+    "overview": "In a picture-perfect seaside town, an insurance salesman begins to realize that his entire existence may be staged and observed by a vast unseen audience as part of a long-running real-time reality TV show."
   }
 ]

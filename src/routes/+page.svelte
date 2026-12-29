@@ -76,7 +76,8 @@
     sort = $state("List order"),
     view = $state("grid");
   let rows = $derived(view === "list");
-  let modal = $state(""),
+  let dialogOpen = $state(false),
+    modal = $state(""),
     film = $state(null),
     message = $state(""),
     busy = $state(false);
@@ -135,6 +136,12 @@
     }
     return items;
   });
+  function runtimeLabel(minutes) {
+    if (!minutes) return "";
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return [hours && hours + "h", rest && rest + "m"].filter(Boolean).join(" ");
+  }
   function reset() {
     query = "";
     mode = modes[0];
@@ -144,9 +151,10 @@
   function show(m) {
     message = "";
     modal = m;
+    dialogOpen = true;
   }
   function close() {
-    show("");
+    dialogOpen = false;
   }
   function changeSite(next) {
     site = next;
@@ -506,12 +514,16 @@
   </footer>
 </main>
 <Dialog
-  open={!!modal}
-  onOpenChange={(open) => {
-    if (!open) close();
+  bind:open={dialogOpen}
+  onOpenChangeComplete={(open) => {
+    if (!open && !dialogOpen) {
+      modal = "";
+      message = "";
+      film = null;
+    }
   }}
 >
-  <DialogContent class="popup">
+  <DialogContent class={["popup", { "film-popup": modal === "Film details" }]}>
     <div class="flex items-center justify-between gap-4 mb-5">
       <DialogTitle>{modal === "Film details" ? film.title : modal}</DialogTitle>
       <DialogClose aria-label="Close"><X size={21} /></DialogClose>
@@ -680,7 +692,18 @@
             alt=""
           />{/if}
         <div>
-          <p>{film.year} · {countryName.of(data.country)}</p>
+          <p class="film-facts">
+            {[
+              film.year,
+              runtimeLabel(film.runtime),
+              countryName.of(data.country),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          {#if film.genres?.length}<p class="film-genres">
+              {film.genres.join(" · ")}
+            </p>{/if}
           {@render ratings(film)}
           <div class="flex gap-3 mt-4 text-sm text-emerald-300">
             {#if film.slug}<a
@@ -695,6 +718,7 @@
           </div>
         </div>
       </div>
+      {#if film.overview}<p class="synopsis">{film.overview}</p>{/if}
       {#each [["Included with subscription", film.o.stream], ["Free or ad-supported", film.o.free], ["Rent", film.o.rent], ["Buy", film.o.buy]] as group (group[0])}
         {#if group[1].length}<h3>{group[0]}</h3>
           <div class="flex gap-2 flex-wrap">
