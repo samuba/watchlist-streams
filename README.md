@@ -2,6 +2,10 @@
 
 [Open Watchlist Streams](https://watchlist-streams.szb.workers.dev) to browse public film lists, search by title, filter providers and compare subscription, free, rental and purchase offers. Germany is the default. Signed-in viewers can save their country and manage their lists.
 
+## Provider preferences
+
+Under **Account → Streaming providers**, select the services to include across all lists and countries. Amazon Prime Video covers the subscription. Amazon Video covers rentals and purchases. In **All films**, **Show unavailable** reveals titles with no matching offers, including those still awaiting a check. Clear the selection and save to restore all providers.
+
 ## Imports
 
 Enter a Letterboxd username, an IMDb user ID such as `ur1234567`, a public profile URL, a watchlist URL or a public film list URL. A display name alone cannot identify an IMDb account. Public page access varies. Sites may block requests or change markup. In that case export the list to CSV and upload it. CSV uploads default to private, are snapshots and must be replaced to change membership. Their availability still refreshes daily. Publishing a list makes its contents visible to visitors.

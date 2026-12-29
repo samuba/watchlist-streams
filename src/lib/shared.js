@@ -5,7 +5,12 @@ export const countries =
 export const countryName = new Intl.DisplayNames(["en"], { type: "region" });
 export const flag = (c) =>
   String.fromCodePoint(...[...c].map((x) => 127397 + x.charCodeAt(0)));
-export function offers(f, c) {
+export function providerName(name) {
+  if (name === "Netflix Standard with Ads") return "Netflix";
+  if (name === "Amazon Prime Video with Ads") return "Amazon Prime Video";
+  return name;
+}
+export function offers(f, c, selected = null) {
   const r = f.regions?.[c] || {};
   const order = [
     "Netflix",
@@ -20,15 +25,11 @@ export function offers(f, c) {
   function sort(a = []) {
     const rank = (n) =>
       order.includes(n) ? order.indexOf(n) : n.includes("Channel") ? 100 : 50;
-    return [...new Set(a)]
-      .sort((a, b) => rank(a) - rank(b))
-      .filter(
-        (n) =>
-          !(
-            n.endsWith(" with Ads") &&
-            a.includes(n.replace(/( Standard)? with Ads$/, ""))
-          ),
-      );
+    return [
+      ...new Set(
+        a.map(providerName).filter((name) => !selected || selected.has(name)),
+      ),
+    ].sort((a, b) => rank(a) - rank(b));
   }
   const stream = sort(r.flatrate),
     free = sort([...(r.free || []), ...(r.ads || [])]),

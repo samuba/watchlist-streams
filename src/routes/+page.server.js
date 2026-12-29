@@ -9,6 +9,7 @@ export async function load(event) {
   const db = env?.DB;
   const owner = user?.id || "";
   let lists = [],
+    providers = null,
     country = cookies.get("country");
   if (db) {
     lists = (
@@ -19,14 +20,14 @@ export async function load(event) {
         .bind(owner, owner)
         .all()
     ).results;
-    if (user)
-      country =
-        (
-          await db
-            .prepare("select country from preferences where owner=?")
-            .bind(owner)
-            .first()
-        )?.country || country;
+    if (user) {
+      const preferences = await db
+        .prepare("select country,providers from preferences where owner=?")
+        .bind(owner)
+        .first();
+      country = preferences?.country || country;
+      providers = JSON.parse(preferences?.providers ?? "null");
+    }
   }
   lists.push({
     id: "starter",
@@ -40,6 +41,7 @@ export async function load(event) {
   return {
     lists,
     selected,
+    providers,
     country,
     email: user?.email,
     live: !!env?.TMDB_TOKEN,

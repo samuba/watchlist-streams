@@ -3,7 +3,12 @@ import { error, json } from "@sveltejs/kit";
 import { identity } from "#lib/server/auth.js";
 import { countries } from "#lib/shared.js";
 import { discover, csvItems, importUrl } from "#lib/server/import.js";
-import { updateFilms, hydrate, readPage } from "#lib/server/films.js";
+import {
+  fetchTMDB,
+  updateFilms,
+  hydrate,
+  readPage,
+} from "#lib/server/films.js";
 export async function POST(event) {
   const { request, cookies, url } = event;
   if (request.headers.get("origin") !== url.origin) error(403, "Forbidden");
@@ -15,12 +20,52 @@ export async function POST(event) {
     cookies.set("country", b.country, { path: "/", maxAge: 31536000 });
     if (user)
       await db
-        .prepare("insert or replace into preferences values(?,?)")
+        .prepare(
+          "insert into preferences(owner,country) values(?,?) on conflict(owner) do update set country=excluded.country",
+        )
         .bind(user.id, b.country)
         .run();
     return json({});
   }
   if (!user) error(401, "Please sign in again.");
+  if (b.action === "catalogue") {
+    if (!countries.includes(b.country)) error(400, "Invalid country");
+    if (!env.TMDB_TOKEN) return json([]);
+    try {
+      const { results } = await fetchTMDB(
+        env.TMDB_TOKEN.trim(),
+        "watch/providers/movie?watch_region=" + b.country,
+      );
+      return json(results.map((p) => p.provider_name));
+    } catch {
+      error(502, "Provider catalogue unavailable.");
+    }
+  }
+  if (b.action === "providers") {
+    const names = b.providers;
+    if (
+      !countries.includes(b.country) ||
+      (names !== null &&
+        (!Array.isArray(names) ||
+          !names.length ||
+          names.length > 1200 ||
+          names.some(
+            (n) => typeof n !== "string" || !n.trim() || n.length > 160,
+          )))
+    )
+      error(400, "Invalid provider selection.");
+    await db
+      .prepare(
+        "insert into preferences(owner,country,providers) values(?,?,?) on conflict(owner) do update set providers=excluded.providers",
+      )
+      .bind(
+        user.id,
+        b.country,
+        names === null ? null : JSON.stringify([...new Set(names)]),
+      )
+      .run();
+    return json({});
+  }
   if (["remove", "share"].includes(b.action)) {
     const sql =
       b.action === "remove"

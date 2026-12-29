@@ -68,7 +68,13 @@
     ChevronRight,
     LogOut,
   } from "@lucide/svelte";
-  import { countries, countryName, flag, offers } from "#lib/shared.js";
+  import {
+    countries,
+    countryName,
+    flag,
+    offers,
+    providerName,
+  } from "#lib/shared.js";
   import icons from "#lib/icons.json";
   let { data } = $props();
   let query = $state(""),
@@ -100,8 +106,69 @@
       "Letterboxd rating",
     ];
   let records = $derived(data.films);
+  let saved = $derived(data.providers);
+  let selectedProviders = $derived(saved ? new Set(saved) : null);
+  let draft = $state([]),
+    catalogue = $state([]),
+    providerQuery = $state(""),
+    showUnavailable = $state(false),
+    limit = $state(25),
+    catalogueStatus = $state("");
+  let choicesForCountry = $derived.by(() => {
+    const names = records.flatMap((f) => {
+      const o = offers(f, data.country);
+      return [...o.included, ...o.paid];
+    });
+    const all = new Set([
+      ...Object.keys(icons),
+      ...names,
+      ...catalogue.map(providerName),
+    ]);
+    const popular = Object.keys(icons).slice(0, 8);
+    return [
+      ...new Set([
+        ...(saved ?? []),
+        ...popular,
+        ...Array.from(all).sort((a, b) => a.localeCompare(b)),
+      ]),
+    ];
+  });
+  let matches = $derived(
+    choicesForCountry.filter((name) =>
+      name.toLowerCase().includes(providerQuery.trim().toLowerCase()),
+    ),
+  );
+  async function editProviders() {
+    draft = [...(saved ?? [])];
+    providerQuery = "";
+    limit = 25;
+    catalogue = [];
+    show("Streaming providers");
+    catalogueStatus = "Loading regional providers…";
+    try {
+      catalogue = await post({ action: "catalogue", country: data.country });
+      catalogueStatus = "";
+    } catch {
+      catalogueStatus =
+        "Regional directory unavailable. Showing popular and listed providers.";
+    }
+  }
+  function saveProviders() {
+    return run(async () => {
+      const providers = draft.length ? [...draft] : null;
+      await post({ action: "providers", country: data.country, providers });
+      saved = providers;
+      provider = "All providers";
+      showUnavailable = false;
+      close();
+    });
+  }
   let films = $derived(
-    records.map((f, i) => ({ ...f, i, o: offers(f, data.country) })),
+    records.map((f, i) => ({
+      ...f,
+      i,
+      o: offers(f, data.country, selectedProviders),
+    })),
   );
   let providers = $derived([
     "All providers",
@@ -109,10 +176,18 @@
       new Set(films.flatMap((f) => [...f.o.included, ...f.o.paid])),
     ).sort(),
   ]);
+  let unavailable = $derived(
+    films.filter(
+      (f) =>
+        !f.o.primary.length &&
+        f.title.toLowerCase().includes(query.trim().toLowerCase()),
+    ).length,
+  );
   let results = $derived.by(() => {
     let items = films.filter(
       (f) =>
         f.title.toLowerCase().includes(query.trim().toLowerCase()) &&
+        (!saved || showUnavailable || f.o.primary.length) &&
         (mode === "All films" ||
           (mode === "Streaming"
             ? f.o.included.length
@@ -145,6 +220,7 @@
     return [hours && hours + "h", rest && rest + "m"].filter(Boolean).join(" ");
   }
   function reset() {
+    showUnavailable = false;
     query = "";
     mode = modes[0];
     provider = "All providers";
@@ -468,6 +544,23 @@
       </SegmentedControl>
     </div>
   </div>
+  {#if saved}
+    <div class="mb-5 flex items-center justify-between flex-wrap gap-2 text-sm">
+      <Button class="text-emerald-300" onclick={editProviders}>
+        {saved.length} selected {saved.length === 1 ? "provider" : "providers"} ·
+        Edit
+      </Button>
+      {#if mode === "All films" && provider === "All providers" && unavailable}
+        <Button
+          class="pill"
+          aria-pressed={showUnavailable}
+          onclick={() => (showUnavailable = !showUnavailable)}
+        >
+          {showUnavailable ? "Hide" : "Show"} unavailable ({unavailable})
+        </Button>
+      {/if}
+    </div>
+  {/if}
   {#if progress}
     <Progress
       class="mb-4 text-sm text-emerald-300"
@@ -517,6 +610,8 @@
                 f.o.rent.length
                   ? " or buy"
                   : ""}
+              </span>{:else if saved}<span class="rental">
+                {f.regions ? "Unavailable" : "Unchecked"}
               </span>{/if}
           </div>
         </div>
@@ -534,8 +629,13 @@
           </span><ChevronRight size={18} />{/if}
       </Button>
     {:else}<div class="empty">
-        <p>No films match your filters.</p>
-        <Button class="primary" onclick={reset}>Clear filters</Button>
+        {#if saved && !showUnavailable && unavailable && mode === "All films" && provider === "All providers"}
+          <p>No matching films are available from your providers.</p>
+          <Button class="primary" onclick={editProviders}>
+            Edit providers
+          </Button>
+        {:else}<p>No films match your filters.</p>
+          <Button class="primary" onclick={reset}>Clear filters</Button>{/if}
       </div>{/each}
   </section>
   <footer>
@@ -614,8 +714,72 @@
         </Button>
       </form>
     {:else if modal === "Account"}<p>{data.email}</p>
+      <Button class="option my-3" onclick={editProviders}>
+        Streaming providers <span
+          class="flex items-center gap-1 text-sm text-emerald-300"
+        >
+          {saved ? saved.length + " selected" : "All"}
+          <ChevronRight size={16} />
+        </span>
+      </Button>
       <Button class="option" onclick={() => accountAction("sign-out")}>
         <LogOut size={17} /> Sign out
+      </Button>
+    {:else if modal === "Streaming providers"}
+      <p>
+        Choose the services you use for streaming, rentals and purchases. Leave
+        all unchecked to see every provider.
+      </p>
+      <Input
+        class="entry mt-4"
+        aria-label="Search providers"
+        placeholder="Search providers"
+        bind:value={providerQuery}
+        onValueChange={() => (limit = 25)}
+      />
+      <div class="flex items-center justify-between py-3 text-sm">
+        <span>
+          {draft.length ? draft.length + " selected" : "All providers"}
+        </span>
+        <Button
+          class="text-emerald-300 disabled:opacity-40"
+          disabled={!draft.length}
+          onclick={() => (draft = [])}
+        >
+          Clear selection
+        </Button>
+      </div>
+      <div class="provider-list">
+        {#each matches.slice(0, limit) as name (name)}
+          <label>
+            <Checkbox
+              class="share"
+              aria-label={name}
+              checked={draft.includes(name)}
+              onCheckedChange={(checked) =>
+                (draft = checked
+                  ? [...draft, name]
+                  : draft.filter((n) => n !== name))}
+            >
+              <CheckboxIndicator><Check size={14} /></CheckboxIndicator>
+            </Checkbox>
+            <span aria-hidden="true">{@render icon(name)}</span>{name}
+          </label>
+        {:else}<p class="p-3">No matching providers.</p>{/each}
+        {#if matches.length > limit}<Button
+            class="option"
+            onclick={() => (limit += 40)}
+          >
+            Show more providers
+          </Button>{/if}
+      </div>
+      {#if catalogueStatus}<p class="mt-2">{catalogueStatus}</p>{/if}
+      <Button
+        disabled={busy}
+        class="primary mt-4 w-full justify-center"
+        onclick={saveProviders}
+      >
+        {busy ? "Saving…" : "Save preferences"}
       </Button>
     {:else if modal === "Manage list"}
       <p>{data.selected.name}</p>
@@ -802,18 +966,20 @@
       {/each}
       {#if !film.o.primary.length}<p>
           {film.regions
-            ? "No offers listed in this region."
+            ? saved
+              ? "No offers from your selected providers in this region."
+              : "No offers listed in this region."
             : "Availability has not been checked yet."}
         </p>{/if}
-      <a
-        class="option mt-5"
-        href={"https://www.primevideo.com/search?phrase=" +
-          encodeURIComponent(film.title)}
-        target="_blank"
-        rel="noreferrer"
-      >
-        Search Prime Video<ArrowUpRight size={16} />
-      </a>
+      {#if !saved || selectedProviders.has("Amazon Prime Video") || selectedProviders.has("Amazon Video")}<a
+          class="option mt-5"
+          href={"https://www.primevideo.com/search?phrase=" +
+            encodeURIComponent(film.title)}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Search Prime Video<ArrowUpRight size={16} />
+        </a>{/if}
       <small>Availability by JustWatch via TMDB</small>
     {/if}
     {#if message}<p class="notice" role="alert">{message}</p>{/if}

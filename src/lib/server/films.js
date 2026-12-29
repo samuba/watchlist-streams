@@ -42,20 +42,21 @@ export async function hydrate(db, items, country) {
   }
   return items.map((f) => ({ ...f, ...byKey.get(key(f)) }));
 }
+export async function fetchTMDB(token, path) {
+  const u = new URL("https://api.themoviedb.org/3/" + path);
+  const headers = {};
+  if (token.length === 32) u.searchParams.set("api_key", token);
+  else headers.Authorization = "Bearer " + token;
+  const r = await fetch(u, { headers, signal: AbortSignal.timeout(9000) });
+  if (!r.ok) throw Error("TMDB returned " + r.status);
+  return r.json();
+}
 export async function lookup(input, env) {
   const f = { ...input };
   let credits = [];
   let directors = [];
   const token = env.TMDB_TOKEN?.trim();
-  async function tmdb(path) {
-    const u = new URL("https://api.themoviedb.org/3/" + path);
-    const headers = {};
-    if (token.length === 32) u.searchParams.set("api_key", token);
-    else headers.Authorization = "Bearer " + token;
-    const r = await fetch(u, { headers, signal: AbortSignal.timeout(9000) });
-    if (!r.ok) throw Error("TMDB returned " + r.status);
-    return r.json();
-  }
+  const tmdb = (path) => fetchTMDB(token, path);
   async function letterboxd(path) {
     const html = await page("https://letterboxd.com/" + path + "/");
     const id = html.match(/data-tmdb-id="(\d+)"/)?.[1];

@@ -85,3 +85,37 @@ test("distinguishes included Prime from Amazon rentals by region", () => {
   assert.deepEqual(offers(f, "AT").paid, ["Amazon Video"]);
   assert.deepEqual(offers(f, "FR").primary, []);
 });
+
+test("preferences filter every offer before choosing a fallback", () => {
+  const film = {
+    regions: {
+      DE: {
+        flatrate: ["Netflix Standard with Ads", "Amazon Prime Video"],
+        free: ["Joyn"],
+        ads: ["Pluto TV"],
+        rent: ["Amazon Video", "Apple TV Store"],
+        buy: ["Apple TV Store"],
+      },
+    },
+  };
+  const selected = offers(
+    film,
+    "DE",
+    new Set(["Netflix", "Joyn", "Apple TV Store"]),
+  );
+  assert.deepEqual(selected.stream, ["Netflix"]);
+  assert.deepEqual(selected.free, ["Joyn"]);
+  assert.deepEqual(selected.rent, ["Apple TV Store"]);
+  assert.deepEqual(selected.buy, ["Apple TV Store"]);
+  assert.deepEqual(offers(film, "DE", new Set(["Amazon Video"])).primary, [
+    "Amazon Video",
+  ]);
+  assert.deepEqual(offers(film, "DE", new Set(["Disney Plus"])).primary, []);
+  assert.deepEqual(offers(film, "US", new Set(["Netflix"])).primary, []);
+  assert.deepEqual(offers(film, "DE").primary, [
+    "Netflix",
+    "Amazon Prime Video",
+    "Joyn",
+    "Pluto TV",
+  ]);
+});
