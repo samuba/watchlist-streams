@@ -1,6 +1,7 @@
 @import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 @import "@fontsource-variable/inter/index.css";
+/*! Watchlist Streams */
 :root {
   color-scheme: dark;
   --mint: #8df5c7;
