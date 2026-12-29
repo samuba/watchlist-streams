@@ -92,8 +92,12 @@
         otp = "";
         step = "code";
       } else {
-        await post({ email, otp }, "/api/auth/sign-in/email-otp");
+        const out = await post({ email, otp }, "/api/auth/sign-in/email-otp");
         step = "email";
+        if (out.onboarding) {
+          await goto(resolve("/onboarding"), { refreshAll: true });
+          return;
+        }
         await refreshAll();
       }
     });

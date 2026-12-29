@@ -29,12 +29,6 @@
   } from "@ui-sdk/svelte/dialog";
   import { Input, InputClear, InputGroup } from "@ui-sdk/svelte/input";
   import { Field, FieldLabel } from "@ui-sdk/svelte/field";
-  import { Checkbox, CheckboxIndicator } from "@ui-sdk/svelte/checkbox";
-  import {
-    FileInput,
-    FileInputTrigger,
-    FileInputDropzone,
-  } from "@ui-sdk/svelte/file-input";
   import {
     OTPInput,
     OTPInputGroup,
@@ -54,6 +48,7 @@
   import "../style.css";
   import { resolve } from "$app/paths";
   import { goto, refreshAll } from "$app/navigation";
+  import { page } from "$app/state";
   import { untrack } from "svelte";
   import { fetchFilms } from "#lib/pages.js";
   import {
@@ -81,6 +76,7 @@
   import icons from "#lib/icons.json";
   import SourceLogo from "#lib/components/SourceLogo.svelte";
   import ProviderDialog from "#lib/components/ProviderDialog.svelte";
+  import AddListForm from "#lib/components/AddListForm.svelte";
   let { data } = $props();
   let query = $state(""),
     mode = $state("Streaming"),
@@ -98,12 +94,7 @@
   let previewSize = $derived(castColumns * 2);
   let adding = false;
   let email = $state(""),
-    otp = $state(""),
-    sourceType = $state("URL"),
-    value = $state(""),
-    csv = $state.raw(null),
-    filename = $state(""),
-    share = $state(true);
+    otp = $state("");
   let records = $derived(data.films);
   let saved = $derived(data.providers);
   let selectedProviders = $derived(saved ? new Set(saved) : null);
@@ -153,30 +144,8 @@
   function close() {
     dialogOpen = false;
   }
-  function changeSource(next) {
-    sourceType = next;
-    message = "";
-    share = next === "URL";
-    csv = null;
-    filename = "";
-  }
-  async function readCSV(files) {
-    csv = null;
-    message = "";
-    const file = files[0];
-    if (!file) return;
-    filename = file.name.replace(/\.csv$/i, "");
-    try {
-      const { csvItems } = await import("#lib/csv.js");
-      csv = csvItems(await file.text());
-    } catch (error) {
-      message = error.message || "Unable to read this file.";
-    }
-  }
   function add() {
     adding = true;
-    value = "";
-    changeSource("URL");
     show(data.email ? "Add list" : "Sign in");
   }
   async function post(body, path = "/api/library") {
@@ -223,7 +192,13 @@
         otp = "";
         show("Enter your code");
       } else {
-        await post({ email, otp }, "/api/auth/sign-in/email-otp");
+        const out = await post({ email, otp }, "/api/auth/sign-in/email-otp");
+        if (out.onboarding) {
+          adding = false;
+          close();
+          await goto(resolve("/onboarding"), { refreshAll: true });
+          return;
+        }
         await refreshAll();
         close();
         if (adding) add();
@@ -383,22 +358,32 @@
       }
     });
   }
-  function save() {
-    return run(async () => {
-      const out = await post(
-        sourceType === "CSV"
-          ? { items: csv, name: filename, share }
-          : { value: value.trim(), share },
-      );
-      close();
-      await choose(out.id);
-      if (out.background) {
-        backgroundImport = { active: true, loaded: 0, total: out.count };
-        pollTrigger += 1;
-      } else {
-        void fill(out.id, out.count);
-      }
-    });
+  let handledImportId = "";
+  $effect(() => {
+    const imported = page.state?.importedList;
+    if (
+      !imported ||
+      imported.id !== data.selected?.id ||
+      handledImportId === imported.id
+    )
+      return;
+    handledImportId = imported.id;
+    if (imported.background) {
+      backgroundImport = { active: true, loaded: 0, total: imported.count };
+      pollTrigger += 1;
+    } else {
+      void fill(imported.id, imported.count);
+    }
+  });
+  async function handleImported(out) {
+    close();
+    await choose(out.id);
+    if (out.background) {
+      backgroundImport = { active: true, loaded: 0, total: out.count };
+      pollTrigger += 1;
+    } else {
+      void fill(out.id, out.count);
+    }
   }
   function accountAction(action) {
     return run(async () => {
@@ -898,76 +883,7 @@
         </AlertDialogContent>
       </AlertDialog>
     {:else if modal === "Add list"}
-      <SegmentedControl
-        class="flex gap-2 mb-4"
-        aria-label="List source"
-        value={sourceType}
-        disabled={busy}
-        onValueChange={changeSource}
-      >
-        {#each ["URL", "CSV"] as s (s)}<SegmentedControlItem
-            class="pill"
-            value={s}
-          >
-            {s}
-          </SegmentedControlItem>{/each}
-      </SegmentedControl>
-      <form
-        onsubmit={(e) => {
-          e.preventDefault();
-          save();
-        }}
-      >
-        {#if sourceType === "CSV"}<p>
-            Choose a Letterboxd or IMDb CSV export. Only the list name and film
-            details are sent to Watchlist Streams.
-          </p>
-          <FileInput
-            aria-label="CSV file"
-            accept=".csv"
-            required
-            onValueChange={readCSV}
-            onReject={() => (message = "Choose a .csv file.")}
-          >
-            {#snippet children(state)}
-              <FileInputDropzone class="upload">
-                <FileInputTrigger class="pill">Choose CSV</FileInputTrigger>
-                <span>{state.value[0]?.name ?? "or drop a file here"}</span>
-              </FileInputDropzone>
-            {/snippet}
-          </FileInput>
-        {:else}
-          <p>Paste a link to a public Letterboxd or IMDb list or watchlist.</p>
-          <Field>
-            <FieldLabel class="sr-only">List URL</FieldLabel>
-            <Input
-              class="entry"
-              required
-              type="url"
-              placeholder="https://…"
-              autocomplete="url"
-              bind:value
-            />
-          </Field>
-        {/if}
-        <label class="flex gap-2 text-sm">
-          <Checkbox class="share" bind:checked={share}>
-            <CheckboxIndicator><Check size={14} /></CheckboxIndicator>
-          </Checkbox> Show this list to everyone, including visitors
-        </label>
-        <Button
-          class="primary"
-          type="submit"
-          data-agent-confirm="Imports this list"
-          disabled={busy || (sourceType === "CSV" ? !csv : !value.trim())}
-        >
-          {busy
-            ? "Importing…"
-            : sourceType === "CSV"
-              ? "Import CSV"
-              : "Import list"}
-        </Button>
-      </form>
+      <AddListForm onImported={handleImported} />
     {:else if film && modal === "Film details"}
       <div class="film-summary">
         <div class="film-header flex gap-5 items-start mb-5">
@@ -1094,7 +1010,7 @@
         </a>{/if}
       <small>Availability by JustWatch via TMDB</small>
     {/if}
-    {#if message}<p class="notice" role="alert">{message}</p>{/if}
+    {#if message && modal !== "Add list"}<p class="notice" role="alert">{message}</p>{/if}
   </DialogContent>
 </Dialog>
 <ProviderDialog

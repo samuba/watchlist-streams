@@ -28,6 +28,7 @@ export default defineConfig({
             "progress",
             "segmented-control",
             "select",
+            "stepper",
           ].map((part) => "@ui-sdk/svelte/" + part),
         ],
       },

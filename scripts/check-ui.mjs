@@ -638,9 +638,13 @@ try {
   accountLists = accountLists.map((item) =>
     item.id === "list-lb" ? { ...item, public: 0 } : item,
   );
+  const shareRefreshed = page.waitForResponse((r) =>
+    r.url().includes("/account/__data.json"),
+  );
   await page
     .getByRole("button", { name: "Make private: Letterboxd Favorites" })
     .click();
+  await shareRefreshed;
   await page
     .getByRole("button", { name: "Make public: Letterboxd Favorites" })
     .waitFor();
@@ -655,8 +659,175 @@ try {
   await page.getByRole("button", { name: /Streaming providers/ }).click();
   await page.getByRole("dialog").getByText("Streaming providers").waitFor();
   await key("Escape");
+  await page.unroute("**/api/auth/**");
+  await page.unroute("**/api/library");
+  await page.unroute("**/account/__data.json*");
+  await page.goto(origin + "/?list=" + listId, {
+    waitUntil: "networkidle",
+    timeout: 60000,
+  });
+  await waitForFilms(16);
+  const onboardingActions = [];
+  await page.route("**/api/auth/**", (route) => {
+    const isVerify = route.request().url().includes("sign-in/email-otp");
+    return route.fulfill({
+      json: isVerify
+        ? {
+            token: "tok",
+            user: { email: "newuser@example.com" },
+            onboarding: true,
+          }
+        : { success: true },
+    });
+  });
+  await page.route("**/onboarding/__data.json*", async (route) => {
+    const payload = {
+      type: "data",
+      nodes: [
+        { type: "skip" },
+        {
+          type: "data",
+          data: [
+            { providers: 1, country: 2, email: 3 },
+            null,
+            "DE",
+            "newuser@example.com",
+          ],
+          uses: {},
+        },
+      ],
+    };
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(payload),
+    });
+  });
+  await page.route("**/api/library", (route) => {
+    const body = route.request().postDataJSON();
+    onboardingActions.push(body);
+    if (body.action === "catalogue")
+      return route.fulfill({ json: ["Netflix", "MUBI", "Disney Plus"] });
+    if (body.action === "providers") return route.fulfill({ json: {} });
+    return route.fulfill({ json: { id: listId, count: 0 } });
+  });
+  await byName("Sign in").click();
+  await page.getByLabel("Email", { exact: true }).fill("newuser@example.com");
+  await byName("Send code").click();
+  await page.locator('[autocomplete="one-time-code"]').fill("654321");
+  await popup.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL("**/onboarding");
+  await page
+    .getByRole("heading", { name: "Set up your watchlist", exact: true })
+    .waitFor();
+  const providerStep = page.getByRole("button", {
+    name: "Streaming providers",
+  });
+  const listStep = page.getByRole("button", { name: "Import a list" });
+  assert.equal(await providerStep.getAttribute("aria-current"), "step");
+  const step1Entries = await page.evaluate(async () => {
+    const { agent } = await import("/src/lib/ui-test-bridge.js");
+    return agent
+      .snapshot()
+      .filter((x) => !x.offPage && !["more", "closed"].includes(x.component));
+  });
+  for (const e of step1Entries) assert.ok(e.label, e.component);
+  for (const label of [
+    "Change country",
+    "Sign out",
+    "Account setup",
+    "Search providers",
+    "Clear selection",
+    "Continue",
+    "Netflix",
+  ])
+    assert.ok(
+      step1Entries.some((e) => e.label === label),
+      `Onboarding step 1 missing ${label}`,
+    );
+  const step1Act = await page.evaluate(async () => {
+    const { agent } = await import("/src/lib/ui-test-bridge.js");
+    return agent.act({
+      steps: [
+        { ref: "Search providers", action: "setValue", args: ["MUBI"] },
+        { ref: "MUBI", action: "toggle" },
+        { ref: "Search providers", action: "setValue", args: [""] },
+      ],
+    });
+  });
+  assert.ok(step1Act.ok, step1Act.error?.message);
+  const netflixBox = page.getByRole("checkbox", {
+    name: "Netflix",
+    exact: true,
+  });
+  await netflixBox.focus();
+  await key("Space");
+  await page.getByText("2 selected").waitFor();
+  await page.setViewportSize({ width: 375, height: 800 });
+  const mobileOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth,
+  );
+  assert.equal(mobileOverflow, false, "Onboarding mobile horizontal overflow");
+  const cardBox = await page.locator(".wizard-card").boundingBox();
+  const lastStepTitleBox = await page
+    .locator(".wizard-step-title")
+    .last()
+    .boundingBox();
+  assert.ok(
+    lastStepTitleBox.x + lastStepTitleBox.width <= cardBox.x + cardBox.width,
+    "Mobile stepper title clipped",
+  );
+  await page.setViewportSize({ width: 1250, height: 800 });
+  await byName("Continue").click();
+  await page
+    .getByRole("heading", { name: "Import your first list", exact: true })
+    .waitFor();
+  assert.equal(await listStep.getAttribute("aria-current"), "step");
+  const savedProviderAction = onboardingActions.find(
+    (a) => a.action === "providers",
+  );
+  assert.deepEqual(savedProviderAction, {
+    action: "providers",
+    country: "DE",
+    providers: ["MUBI", "Netflix"],
+  });
+  const step2Entries = await page.evaluate(async () => {
+    const { agent } = await import("/src/lib/ui-test-bridge.js");
+    return agent
+      .snapshot()
+      .filter((x) => !x.offPage && !["more", "closed"].includes(x.component));
+  });
+  for (const e of step2Entries) assert.ok(e.label, e.component);
+  for (const label of ["Account setup", "List source", "List URL", "Import list"])
+    assert.ok(
+      step2Entries.some((e) => e.label === label),
+      `Onboarding step 2 missing ${label}`,
+    );
+  await byName("Back").click();
+  await page
+    .getByRole("heading", {
+      name: "Which streaming services do you use?",
+      exact: true,
+    })
+    .waitFor();
+  await page.getByText("2 selected").waitFor();
+  await byName("Continue").click();
+  await page
+    .getByRole("heading", { name: "Import your first list", exact: true })
+    .waitFor();
+  const onboardingUrl = "https://letterboxd.com/dave/watchlist/";
+  await page.getByLabel("List URL").fill(onboardingUrl);
+  await byName("Import list").click();
+  await page.waitForURL("**/?list=" + listId);
+  await waitForFilms(16);
+  assert.deepEqual(onboardingActions.at(-1), {
+    value: onboardingUrl,
+    share: true,
+  });
   assert.deepEqual(errors, []);
-  console.log("UI, keyboard, OTP, account page and agent checks passed");
+  console.log(
+    "UI, keyboard, OTP, account page, onboarding wizard and agent checks passed",
+  );
 } finally {
   await browser.close();
   localQuery(`DELETE FROM lists WHERE id='${listId}'`);

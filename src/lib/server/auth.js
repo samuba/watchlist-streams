@@ -4,7 +4,9 @@ import { emailOTP } from "better-auth/plugins";
 import { dev } from "$app/env";
 import { error } from "@sveltejs/kit";
 import { sendCode } from "./mail.js";
-export function auth(env, url, onAccepted) {
+export function auth(env, url, callbacks = {}) {
+  const { onAccepted, onUserCreated } =
+    typeof callbacks === "function" ? { onAccepted: callbacks } : callbacks;
   if (!env?.BETTER_AUTH_SECRET) error(503, "Sign-in is not configured yet.");
   return betterAuth({
     database: env.DB,
@@ -12,6 +14,15 @@ export function auth(env, url, onAccepted) {
     baseURL: dev ? url.origin : "https://watchlist-streams.szb.workers.dev",
     advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
     rateLimit: { enabled: true, storage: "database" },
+    databaseHooks: {
+      user: {
+        create: {
+          after: async () => {
+            onUserCreated?.();
+          },
+        },
+      },
+    },
     plugins: [
       emailOTP({
         storeOTP: "hashed",
