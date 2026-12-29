@@ -25,3 +25,7 @@ The SvelteKit Cloudflare adapter builds the Worker and assets. The D1 binding an
 [GitHub Actions](.github/workflows/refresh.yml) runs daily at 04:23 UTC and supports manual dispatch. Set the repository Actions secret SYNC_SECRET to the same value as the Worker secret. The job requests source refreshes and five-film batches from the authenticated endpoint. A failed source fetch keeps the saved list. Check the Actions log for reported failures.
 
 For personal, noncommercial use. This product uses the TMDB API but is not endorsed or certified by TMDB. Posters and provider trademarks belong to their owners. The starter selection uses posters from MetaHub and provider icons from TMDB.
+
+## UI checks
+
+The Svelte components use [ui-sdk](https://ui-sdk.dev) for interaction and focus management. Run `npx playwright install chromium` once. With the local D1 schema applied, start `npm run dev -- --port 5190` and run `npm run test:ui` in another terminal. This checks the starter list in Chromium, including keyboard navigation, the ui-sdk agent API and a simulated email-code response. The test bridge is imported only by the local browser test.

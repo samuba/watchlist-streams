@@ -1,0 +1,101 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1250, height: 800 } });
+const errors = [];
+page.on("pageerror", (e) => errors.push(e.message));
+const byName = (name) => page.getByRole("button", { name, exact: true });
+const key = (name) => page.keyboard.press(name);
+const waitForFilms = async (n) =>
+  page.waitForFunction(
+    (count) => document.querySelectorAll(".movie").length === count,
+    n,
+  );
+page.setDefaultTimeout(5000);
+try {
+  await page.goto("http://localhost:5190/?list=starter", {
+    waitUntil: "networkidle",
+    timeout: 60000,
+  });
+  await waitForFilms(18);
+  const entries = await page.evaluate(async () => {
+    const { agent } = await import("/src/lib/ui-test-bridge.js");
+    return agent
+      .snapshot()
+      .filter((x) => !x.offPage && !["more", "closed"].includes(x.component));
+  });
+  for (const e of entries) assert.ok(e.label, e.component);
+  for (const label of [
+    "Search films",
+    "Watchlist",
+    "Filter by provider",
+    "Change country",
+    "Availability",
+    "Film layout",
+    "Sort films",
+    "Add list",
+    "Sign in",
+  ])
+    assert.ok(
+      entries.some((e) => e.label === label),
+      label,
+    );
+  const result = await page.evaluate(async () => {
+    const { agent } = await import("/src/lib/ui-test-bridge.js");
+    return agent.act({
+      steps: [
+        { ref: "Search films", action: "setValue", args: ["Dune"] },
+        { ref: "Sort films", action: "setValue", args: ["Title A–Z"] },
+        { ref: "Film layout", action: "setValue", args: ["list"] },
+      ],
+    });
+  });
+  assert.ok(result.ok, result.error?.message);
+  await waitForFilms(1);
+  await page.locator(".movies.rows").waitFor();
+  await byName("Clear search").click();
+  await waitForFilms(18);
+  await page.getByLabel("Grid view").first().click();
+  await page.locator(".movies:not(.rows)").waitFor();
+  await page.locator(".sort").click();
+  await key("End");
+  await key("Enter");
+  await page.locator(".sort").getByText("Letterboxd rating").waitFor();
+  await page.locator(".filter").click();
+  await page.getByRole("option", { name: "Netflix", exact: true }).click();
+  await page.locator(".filter").getByText("Netflix").waitFor();
+  await page.locator(".movie").first().click();
+  const popup = page.getByRole("dialog");
+  await popup.waitFor();
+  const box = await popup.boundingBox();
+  assert.ok(Math.abs(box.x + box.width / 2 - 625) < 2);
+  await key("Escape");
+  await popup.waitFor({ state: "hidden" });
+  assert.ok(
+    await page
+      .locator(".movie")
+      .first()
+      .evaluate((el) => el === document.activeElement),
+  );
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.getByLabel("Change country").first().click();
+  const menu = await page.getByRole("listbox").boundingBox();
+  assert.ok(menu.x >= 0 && menu.x + menu.width <= 375);
+  await key("Escape");
+  await page.route("**/api/auth/**", (route) =>
+    route.fulfill({ json: { success: true } }),
+  );
+  await byName("Add list").click();
+  await page.getByLabel("Email", { exact: true }).fill("test@example.com");
+  await byName("Send code").click();
+  await page.locator('[autocomplete="one-time-code"]').fill("123456");
+  assert.equal(
+    (await page.locator(".digit").allTextContents()).join(""),
+    "123456",
+  );
+  assert.deepEqual(errors, []);
+  console.log("UI, keyboard, OTP and agent checks passed");
+} finally {
+  await browser.close();
+}

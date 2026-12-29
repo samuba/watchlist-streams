@@ -1,3 +1,4 @@
+@import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 @import "@fontsource-variable/inter/index.css";
 :root {
@@ -161,6 +162,7 @@ h1 {
   white-space: nowrap;
   background: #191a1e;
 }
+.pill[data-checked],
 .pill.active {
   background: #1a322c;
   border-color: #376453;
@@ -184,14 +186,14 @@ h1 {
   padding: 3px;
   background: #191a1e;
 }
-.views button {
+.views [data-slot="segmented-control-item"] {
   width: 33px;
   height: 28px;
   display: grid;
   place-items: center;
   color: #8f909a;
 }
-.views .chosen {
+.views [data-checked] {
   background: #34353b;
   color: white;
   border-radius: 5px;
@@ -349,24 +351,19 @@ h1 {
   color: var(--muted);
   max-width: 35%;
 }
-.drop {
-  position: relative;
-}
 .menu,
-dialog {
+.popup {
   background: #1b1c21;
   border: 1px solid #36373d;
   box-shadow: 0 16px 55px #0007;
   border-radius: 14px;
 }
 .menu {
-  position: absolute;
-  top: calc(100% + 10px);
   min-width: 210px;
   width: max-content;
   max-width: min(330px, 88vw);
   padding: 6px;
-  max-height: 45vh;
+  max-height: min(45vh, var(--available-height, 45vh));
   overflow: auto;
   z-index: 5;
   font-size: 14px;
@@ -382,6 +379,7 @@ dialog {
   border-radius: 8px;
   overflow-wrap: anywhere;
 }
+.option[data-highlighted],
 .option:hover,
 .service:hover {
   background: #2b2d33;
@@ -389,13 +387,11 @@ dialog {
 .option svg {
   color: var(--mint);
 }
-.lists {
-  min-width: 270px;
-}
+
 .manage,
 small,
 footer,
-dialog p {
+.popup p {
   font-size: 13px;
   color: var(--muted);
   line-height: 1.55;
@@ -422,18 +418,23 @@ footer a {
   gap: 18px;
   padding: 80px;
 }
-dialog {
+.popup {
+  position: fixed;
+  inset: 0;
   margin: auto;
+  height: fit-content;
+  overflow: auto;
   width: min(460px, 92vw);
   max-height: 85dvh;
   padding: 25px;
   color: white;
 }
-dialog::backdrop {
+.popup::backdrop {
   background: #050609bd;
   backdrop-filter: blur(6px);
 }
-h2 {
+[data-slot="alert-dialog-title"],
+[data-slot="dialog-title"] {
   font-size: 23px;
   font-weight: 650;
   letter-spacing: -0.5px;
@@ -456,7 +457,7 @@ form {
   display: grid;
   gap: 16px;
 }
-form input:not([type="checkbox"]) {
+.entry {
   background: #101114;
   border: 1px solid var(--line);
   padding: 12px;
@@ -557,9 +558,7 @@ input {
   .filter {
     margin: 0;
   }
-  .filter + .menu {
-    right: 0;
-  }
+
   .pill {
     font-size: 12px;
     padding: 0 12px;
@@ -599,16 +598,13 @@ input {
   .sort svg:last-child {
     display: block;
   }
-  .sort + .menu {
-    left: 0;
-    right: auto;
-  }
+
   .views {
     border: none;
     background: none;
     padding: 0;
   }
-  .views button {
+  .views [data-slot="segmented-control-item"] {
     width: 30px;
   }
   .title strong {
@@ -640,5 +636,60 @@ input {
   }
   .empty {
     padding: 50px 0;
+  }
+}
+
+.menu .option {
+  cursor: pointer;
+}
+:is(button, [tabindex], input):focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+.share,
+.digit,
+.upload {
+  background: #101114;
+  border: 1px solid #747880;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.share {
+  border-radius: 4px;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.share[data-checked] {
+  background: var(--mint);
+  color: #101114;
+}
+.upload {
+  padding: 18px;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-style: dashed;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.upload[data-drag-over],
+.digit[data-active] {
+  border-color: var(--mint);
+  box-shadow: 0 0 0 1px var(--mint);
+}
+.digit {
+  height: 48px;
+  flex: 1;
+  min-width: 0;
+  font-size: 20px;
+}
+@media (max-width: 420px) {
+  .toolbar [data-slot="segmented-control"] {
+    gap: 4px;
+  }
+  .toolbar .pill {
+    padding-inline: 8px;
   }
 }
