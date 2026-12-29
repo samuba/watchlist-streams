@@ -762,7 +762,16 @@
           {/if}
           {#if film.directors?.length}
             <p class="film-director">
-              Directed by <strong>{film.directors.join(", ")}</strong>
+              Directed by
+              {#each film.directors as name, index (name)}{index ? ", " : ""}<a
+                  href={film.directorLinks?.[name] ??
+                    "https://www.imdb.com/find/?s=nm&q=" +
+                      encodeURIComponent(name)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {name}
+                </a>{/each}
             </p>
           {/if}
           {@render ratings(film, true)}

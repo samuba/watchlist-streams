@@ -29,6 +29,21 @@ try {
     await key("Escape");
     await details.waitFor({ state: "detached" });
   }
+  await page
+    .locator(".movie")
+    .filter({ hasText: "Everything Everywhere All at Once" })
+    .click();
+  const credits = page.locator(".film-director a");
+  assert.deepEqual(await credits.allTextContents(), [
+    "Daniel Scheinert",
+    "Daniel Kwan",
+  ]);
+  assert.equal(
+    await credits.last().getAttribute("href"),
+    "https://letterboxd.com/director/daniel-kwan-2/",
+  );
+  await key("Escape");
+  await credits.first().waitFor({ state: "detached" });
   const entries = await page.evaluate(async () => {
     const { agent } = await import("/src/lib/ui-test-bridge.js");
     return agent
@@ -84,7 +99,7 @@ try {
     await popup.locator(".film-director").innerText(),
     /^Directed by .+/,
   );
-  const links = popup.locator(".film-meta a");
+  const links = popup.locator(".ratings a");
   assert.equal(await links.count(), 2);
   assert.match(
     await links.first().getAttribute("href"),

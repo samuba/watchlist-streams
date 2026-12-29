@@ -47,7 +47,10 @@
     "genres": ["Science Fiction", "Adventure"],
     "overview": "Follow the mythic journey of Paul Atreides as he unites with Chani and the Fremen while on a path of revenge against the conspirators who destroyed his family. Facing a choice between the love of his life and the fate of the known universe, Paul endeavors to prevent a terrible future only he can foresee.",
     "directors": ["Denis Villeneuve"],
-    "productionCountries": ["US"]
+    "productionCountries": ["US"],
+    "directorLinks": {
+      "Denis Villeneuve": "https://letterboxd.com/director/denis-villeneuve/"
+    }
   },
   {
     "title": "Perfect Days",
@@ -91,7 +94,10 @@
     "genres": ["Drama"],
     "overview": "Hirayama is content with his life as a toilet cleaner in Tokyo. Outside of his structured routine, he cherishes music on cassette tapes, books, and taking photos of trees. Through unexpected encounters, he reflects on finding beauty in the world.",
     "directors": ["Wim Wenders"],
-    "productionCountries": ["DE", "JP"]
+    "productionCountries": ["DE", "JP"],
+    "directorLinks": {
+      "Wim Wenders": "https://letterboxd.com/director/wim-wenders/"
+    }
   },
   {
     "title": "Oppenheimer",
@@ -130,7 +136,10 @@
     "genres": ["Drama", "History", "War"],
     "overview": "The story of J. Robert Oppenheimer's role in the development of the atomic bomb during World War II.",
     "directors": ["Christopher Nolan"],
-    "productionCountries": ["GB", "US"]
+    "productionCountries": ["GB", "US"],
+    "directorLinks": {
+      "Christopher Nolan": "https://letterboxd.com/director/christopher-nolan/"
+    }
   },
   {
     "title": "Past Lives",
@@ -175,7 +184,10 @@
     "genres": ["Drama", "Romance"],
     "overview": "After decades apart, childhood friends Nora and Hae Sung are reunited in New York for one fateful weekend as they confront notions of destiny, love, and the choices that make a life.",
     "directors": ["Celine Song"],
-    "productionCountries": ["US", "KR"]
+    "productionCountries": ["US", "KR"],
+    "directorLinks": {
+      "Celine Song": "https://letterboxd.com/director/celine-song/"
+    }
   },
   {
     "title": "The Grand Budapest Hotel",
@@ -220,7 +232,10 @@
     "genres": ["Comedy", "Drama"],
     "overview": "The Grand Budapest Hotel tells of a legendary concierge at a famous European hotel between the wars and his friendship with a young employee who becomes his trusted protégé. The story involves the theft and recovery of a priceless Renaissance painting, the battle for an enormous family fortune and the slow and then sudden upheavals that transformed Europe during the first half of the 20th century.",
     "directors": ["Wes Anderson"],
-    "productionCountries": ["US", "DE"]
+    "productionCountries": ["US", "DE"],
+    "directorLinks": {
+      "Wes Anderson": "https://letterboxd.com/director/wes-anderson/"
+    }
   },
   {
     "title": "The Boy and the Heron",
@@ -265,7 +280,10 @@
     "genres": ["Animation", "Fantasy", "Drama"],
     "overview": "While the Second World War rages, the teenage Mahito, haunted by his mother's tragic death, is relocated from Tokyo to the serene rural home of his new stepmother Natsuko, a woman who bears a striking resemblance to the boy's mother.  As he tries to adjust, this strange new world grows even stranger following the appearance of a persistent gray heron, who perplexes and bedevils Mahito, dubbing him the \"long-awaited one.\"",
     "directors": ["Hayao Miyazaki"],
-    "productionCountries": ["JP"]
+    "productionCountries": ["JP"],
+    "directorLinks": {
+      "Hayao Miyazaki": "https://letterboxd.com/director/hayao-miyazaki/"
+    }
   },
   {
     "title": "Parasite",
@@ -320,7 +338,10 @@
     "genres": ["Comedy", "Thriller", "Drama"],
     "overview": "All unemployed, Ki-taek's family takes peculiar interest in the wealthy and glamorous Parks for their livelihood until they get entangled in an unexpected incident.",
     "directors": ["Bong Joon Ho"],
-    "productionCountries": ["KR"]
+    "productionCountries": ["KR"],
+    "directorLinks": {
+      "Bong Joon Ho": "https://letterboxd.com/director/bong-joon-ho/"
+    }
   },
   {
     "title": "Poor Things",
@@ -364,7 +385,10 @@
     "genres": ["Science Fiction", "Romance", "Comedy"],
     "overview": "Brought back to life by an unorthodox scientist, a young woman runs off with a lawyer on a whirlwind adventure across the continents. Free from the prejudices of her times, she grows steadfast in her purpose to stand for equality and liberation.",
     "directors": ["Yorgos Lanthimos"],
-    "productionCountries": ["IE", "GB", "US"]
+    "productionCountries": ["IE", "GB", "US"],
+    "directorLinks": {
+      "Yorgos Lanthimos": "https://letterboxd.com/director/yorgos-lanthimos/"
+    }
   },
   {
     "title": "Interstellar",
@@ -411,7 +435,10 @@
     "genres": ["Adventure", "Drama", "Science Fiction"],
     "overview": "The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.",
     "directors": ["Christopher Nolan"],
-    "productionCountries": ["GB", "US"]
+    "productionCountries": ["GB", "US"],
+    "directorLinks": {
+      "Christopher Nolan": "https://letterboxd.com/director/christopher-nolan/"
+    }
   },
   {
     "title": "Anatomy of a Fall",
@@ -456,7 +483,10 @@
     "genres": ["Thriller", "Mystery", "Crime"],
     "overview": "A woman is suspected of her husband's murder, and their blind son faces a moral dilemma as the sole witness.",
     "directors": ["Justine Triet"],
-    "productionCountries": ["FR"]
+    "productionCountries": ["FR"],
+    "directorLinks": {
+      "Justine Triet": "https://letterboxd.com/director/justine-triet/"
+    }
   },
   {
     "title": "Spider-Man: Across the Spider-Verse",
@@ -496,7 +526,12 @@
     "genres": ["Animation", "Action", "Adventure", "Science Fiction"],
     "overview": "After reuniting with Gwen Stacy, Brooklyn’s full-time, friendly neighborhood Spider-Man is catapulted across the Multiverse, where he encounters the Spider Society, a team of Spider-People charged with protecting the Multiverse's very existence. But when the heroes clash on how to handle a new threat, Miles finds himself pitted against the other Spiders and must set out on his own to save those he loves most.",
     "directors": ["Kemp Powers", "Justin K. Thompson", "Joaquim Dos Santos"],
-    "productionCountries": ["US"]
+    "productionCountries": ["US"],
+    "directorLinks": {
+      "Kemp Powers": "https://letterboxd.com/director/kemp-powers/",
+      "Justin K. Thompson": "https://letterboxd.com/director/justin-k-thompson/",
+      "Joaquim Dos Santos": "https://letterboxd.com/director/joaquim-dos-santos/"
+    }
   },
   {
     "title": "The Holdovers",
@@ -536,7 +571,10 @@
     "genres": ["Drama", "Comedy"],
     "overview": "A curmudgeonly instructor at a New England prep school is forced to remain on campus during Christmas break to babysit the handful of students with nowhere to go. Eventually, he forms an unlikely bond with one of them — a damaged, brainy troublemaker — and with the school’s head cook, who has just lost a son in Vietnam.",
     "directors": ["Alexander Payne"],
-    "productionCountries": ["US"]
+    "productionCountries": ["US"],
+    "directorLinks": {
+      "Alexander Payne": "https://letterboxd.com/director/alexander-payne/"
+    }
   },
   {
     "title": "Everything Everywhere All at Once",
@@ -579,7 +617,11 @@
     "genres": ["Action", "Adventure", "Science Fiction"],
     "overview": "An aging Chinese immigrant is swept up in an insane adventure, where she alone can save what's important to her by connecting with the lives she could have led in other universes.",
     "directors": ["Daniel Scheinert", "Daniel Kwan"],
-    "productionCountries": ["US"]
+    "productionCountries": ["US"],
+    "directorLinks": {
+      "Daniel Scheinert": "https://letterboxd.com/director/daniel-scheinert/",
+      "Daniel Kwan": "https://letterboxd.com/director/daniel-kwan-2/"
+    }
   },
   {
     "title": "The Batman",
@@ -626,7 +668,10 @@
     "genres": ["Crime", "Mystery", "Thriller"],
     "overview": "In his second year of fighting crime, Batman uncovers corruption in Gotham City that connects to his own family while facing a serial killer known as the Riddler.",
     "directors": ["Matt Reeves"],
-    "productionCountries": ["US"]
+    "productionCountries": ["US"],
+    "directorLinks": {
+      "Matt Reeves": "https://letterboxd.com/director/matt-reeves/"
+    }
   },
   {
     "title": "Aftersun",
@@ -654,7 +699,10 @@
     "genres": ["Drama"],
     "overview": "Sophie reflects on the shared joy and private melancholy of a holiday she took with her father twenty years earlier. Memories fill the gaps between camcorder footages as she tries to reconcile the father she knew with the troubled man she didn't.",
     "directors": ["Charlotte Wells"],
-    "productionCountries": ["GB", "US"]
+    "productionCountries": ["GB", "US"],
+    "directorLinks": {
+      "Charlotte Wells": "https://letterboxd.com/director/charlotte-wells/"
+    }
   },
   {
     "title": "La La Land",
@@ -700,7 +748,10 @@
     "genres": ["Comedy", "Drama", "Romance"],
     "overview": "Mia, an aspiring actress, serves lattes to movie stars in between auditions and Sebastian, a jazz musician, scrapes by playing cocktail party gigs in dingy bars, but as success mounts they are faced with decisions that begin to fray the fragile fabric of their love affair, and the dreams they worked so hard to maintain in each other threaten to rip them apart.",
     "directors": ["Damien Chazelle"],
-    "productionCountries": ["US"]
+    "productionCountries": ["US"],
+    "directorLinks": {
+      "Damien Chazelle": "https://letterboxd.com/director/damien-chazelle/"
+    }
   },
   {
     "title": "Whiplash",
@@ -741,7 +792,10 @@
     "genres": ["Drama", "Music", "Thriller"],
     "overview": "Under the direction of a ruthless instructor, a talented young drummer begins to pursue perfection at any cost, even his humanity.",
     "directors": ["Damien Chazelle"],
-    "productionCountries": ["US"]
+    "productionCountries": ["US"],
+    "directorLinks": {
+      "Damien Chazelle": "https://letterboxd.com/director/damien-chazelle/"
+    }
   },
   {
     "title": "The Truman Show",
@@ -787,6 +841,9 @@
     "genres": ["Comedy", "Drama"],
     "overview": "In a picture-perfect seaside town, an insurance salesman begins to realize that his entire existence may be staged and observed by a vast unseen audience as part of a long-running real-time reality TV show.",
     "directors": ["Peter Weir"],
-    "productionCountries": ["US"]
+    "productionCountries": ["US"],
+    "directorLinks": {
+      "Peter Weir": "https://letterboxd.com/director/peter-weir/"
+    }
   }
 ]

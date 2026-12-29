@@ -1,3 +1,4 @@
+import { directorLinks, letterboxdCredits } from "./directors.js";
 import starter from "../starter.json";
 import { page } from "./import.js";
 export const key = (f) =>
@@ -35,6 +36,8 @@ export async function hydrate(db, items, country) {
 }
 export async function lookup(input, env) {
   const f = { ...input };
+  let credits = [];
+  let directors = [];
   const token = env.TMDB_TOKEN?.trim();
   async function tmdb(path) {
     const u = new URL("https://api.themoviedb.org/3/" + path);
@@ -49,6 +52,7 @@ export async function lookup(input, env) {
     const html = await page("https://letterboxd.com/" + path + "/");
     const id = html.match(/data-tmdb-id="(\d+)"/)?.[1];
     if (f.tmdb && id !== String(f.tmdb)) return;
+    credits = letterboxdCredits(html);
     f.tmdb ||= id;
     f.imdb ||= html.match(/imdb.com\/title\/(tt\d+)/)?.[1];
     f.lb = Number(html.match(/"ratingValue":\s*([\d.]+)/)?.[1]) || f.lb;
@@ -80,11 +84,12 @@ export async function lookup(input, env) {
         ?.map((country) => country.iso_3166_1)
         .filter((code) => /^[A-Z]{2}$/.test(code)) ?? f.productionCountries;
     f.genres = m.genres?.map((genre) => genre.name) ?? f.genres;
-    const directors = m.credits?.crew
-      ?.filter((person) => person.job === "Director")
-      .map((person) => person.name)
-      .filter(Boolean);
-    if (directors?.length) f.directors = [...new Set(directors)];
+    directors =
+      m.credits?.crew?.filter(
+        (person) => person.job === "Director" && person.name,
+      ) ?? [];
+    if (directors.length)
+      f.directors = [...new Set(directors.map((person) => person.name))];
     f.overview = m.overview || f.overview;
     f.imdb = m.imdb_id || f.imdb;
     f.year = m.release_date?.slice(0, 4) || f.year;
@@ -107,6 +112,16 @@ export async function lookup(input, env) {
     );
   }
   if (f.tmdb && !f.lb) await letterboxd("tmdb/" + f.tmdb).catch(() => {});
+  if (directors.length) {
+    const missing = directors.filter(
+      (person) => !f.directorLinks?.[person.name],
+    );
+    if (missing.length)
+      f.directorLinks = {
+        ...f.directorLinks,
+        ...(await directorLinks(missing, credits, tmdb)),
+      };
+  }
   if (f.imdb)
     try {
       const meta = (

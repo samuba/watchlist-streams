@@ -555,9 +555,19 @@ footer a {
   overflow-wrap: anywhere;
 }
 .popup .film-facts,
-.film-director strong {
+.film-director a {
   font-weight: 550;
   color: #eeeef2;
+}
+.film-director a {
+  text-decoration: underline;
+  text-decoration-color: #777980;
+  text-underline-offset: 3px;
+}
+.film-director a:is(:hover, :focus-visible) {
+  color: var(--mint);
+  text-decoration-color: currentColor;
+  outline-color: var(--mint);
 }
 .film-director {
   margin-top: 6px;
