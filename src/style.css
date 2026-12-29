@@ -1082,6 +1082,9 @@ input {
   .brand {
     font-size: 16px;
   }
+  .install-label {
+    display: none;
+  }
   .tools {
     gap: 8px;
   }

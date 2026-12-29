@@ -53,6 +53,48 @@ try {
     timeout: 60000,
   });
   await waitForFilms(16);
+  const manifestHref = await page
+    .locator('link[rel="manifest"]')
+    .getAttribute("href");
+  assert.equal(manifestHref, "/manifest.webmanifest");
+  const manifestRes = await page.request.get(origin + manifestHref);
+  assert.equal(manifestRes.status(), 200);
+  const manifest = await manifestRes.json();
+  assert.equal(manifest.display, "standalone");
+  assert.ok(manifest.icons.length >= 2);
+  for (const icon of manifest.icons) {
+    const iconRes = await page.request.get(origin + icon.src);
+    assert.equal(iconRes.status(), 200, icon.src);
+    assert.match(iconRes.headers()["content-type"], /^image\/png/);
+  }
+  const appleIconHref = await page
+    .locator('link[rel="apple-touch-icon"]')
+    .getAttribute("href");
+  const appleIconUrl = new URL(appleIconHref, origin);
+  assert.equal(appleIconUrl.pathname, "/apple-touch-icon.png");
+  assert.equal((await page.request.get(appleIconUrl.href)).status(), 200);
+  assert.equal(await byName("Install app").count(), 0);
+  await page.evaluate(() => {
+    window.__installCalls = 0;
+    const event = new Event("beforeinstallprompt", { cancelable: true });
+    event.prompt = async () => {
+      window.__installCalls += 1;
+    };
+    event.userChoice = Promise.resolve({ outcome: "accepted" });
+    window.dispatchEvent(event);
+  });
+  await byName("Install app").waitFor();
+  await page.setViewportSize({ width: 375, height: 800 });
+  const installMobileBox = await byName("Install app").boundingBox();
+  assert.ok(
+    installMobileBox &&
+      installMobileBox.x >= 0 &&
+      installMobileBox.x + installMobileBox.width <= 375,
+  );
+  await page.setViewportSize({ width: 1250, height: 800 });
+  await byName("Install app").click();
+  await byName("Install app").waitFor({ state: "detached" });
+  assert.equal(await page.evaluate(() => window.__installCalls), 1);
   const headingLogo = page.locator(".heading .source-logo.dots");
   await headingLogo.waitFor();
   const headingTrigger = page.locator(".heading");

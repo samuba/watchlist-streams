@@ -73,6 +73,7 @@
     Globe,
     Lock,
     ChevronRight,
+    Download,
   } from "@lucide/svelte";
   import { countries, countryName, flag, offers } from "#lib/shared.js";
   import { filmList, modes, sorts } from "#lib/film-list.js";
@@ -237,6 +238,39 @@
   let notesEl = $state();
   let notesOpen = $state(false);
   let notesLong = $state(false);
+  let installPrompt = $state(null);
+  $effect(() => {
+    if (
+      window.matchMedia("(display-mode: standalone)").matches ||
+      ("standalone" in navigator && navigator.standalone)
+    ) {
+      installPrompt = null;
+      return;
+    }
+    function onBeforeInstallPrompt(event) {
+      event.preventDefault();
+      installPrompt = event;
+    }
+    function onAppInstalled() {
+      installPrompt = null;
+    }
+    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+    window.addEventListener("appinstalled", onAppInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", onAppInstalled);
+    };
+  });
+  async function installApp() {
+    const prompt = installPrompt;
+    if (!prompt) return;
+    try {
+      await prompt.prompt();
+      await prompt.userChoice;
+    } finally {
+      if (installPrompt === prompt) installPrompt = null;
+    }
+  }
   $effect(() => {
     data.selected?.id;
     notesOpen = false;
@@ -480,6 +514,18 @@
             bind:value={query}
           /><InputClear aria-label="Clear search"><X size={15} /></InputClear>
         </InputGroup>
+      {/if}
+      {#if installPrompt}
+        <Button
+          class="auth install-app"
+          aria-label="Install app"
+          title="Install app"
+          onclick={installApp}
+        >
+          <Download size={16} aria-hidden="true" /><span class="install-label">
+            Install
+          </span>
+        </Button>
       {/if}
       <Select value={data.country} onValueChange={region}>
         <SelectTrigger
