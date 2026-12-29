@@ -3,6 +3,7 @@ import { error, json } from "@sveltejs/kit";
 import { identity } from "#lib/server/auth.js";
 import { countries } from "#lib/shared.js";
 import { csvFilms, importUrl } from "#lib/server/import.js";
+import { sanitizeDescription } from "#lib/description.js";
 import {
   fetchTMDB,
   updateFilms,
@@ -118,12 +119,13 @@ export async function POST(event) {
   const id = crypto.randomUUID();
   await db
     .prepare(
-      "insert into lists(id,owner,name,source,public,items,updated) values(?,?,?,?,?,?,?)",
+      "insert into lists(id,owner,name,description,source,public,items,updated) values(?,?,?,?,?,?,?,?)",
     )
     .bind(
       id,
       user.id,
       String(list.name).slice(0, 120),
+      sanitizeDescription(list.description) || null,
       list.source || null,
       b.share ? 1 : 0,
       JSON.stringify(list.items),

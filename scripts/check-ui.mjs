@@ -31,8 +31,14 @@ page.setDefaultTimeout(5000);
 try {
   const shortCast = films.find((f) => f.title === "Perfect Days");
   shortCast.cast = shortCast.cast.slice(0, 3);
+  const description =
+    '<p>A <i>formatted</i> test list with a <a href="https://letterboxd.com/">source link</a>.</p><p>' +
+    "These notes run long enough to wrap past four lines on desktop and mobile. ".repeat(
+      12,
+    ) +
+    "</p>";
   localQuery(
-    `INSERT INTO lists(id, name, public, items) VALUES ('${listId}', 'Test watchlist', 1, '${JSON.stringify(films).replaceAll("'", "''")}')`,
+    `INSERT INTO lists(id, name, description, public, items) VALUES ('${listId}', 'Test watchlist', '${description.replaceAll("'", "''")}', 1, '${JSON.stringify(films).replaceAll("'", "''")}')`,
   );
   await page.route("**/posters/*.jpg", (route) =>
     route.fulfill({
@@ -44,6 +50,41 @@ try {
     timeout: 60000,
   });
   await waitForFilms(16);
+  const notes = page.locator(".list-notes");
+  await notes.waitFor();
+  assert.match(await notes.innerText(), /formatted test list/);
+  assert.equal(await notes.locator("i").innerText(), "formatted");
+  assert.equal(
+    await notes.locator("a").getAttribute("href"),
+    "https://letterboxd.com/",
+  );
+  const about = page.locator(".list-about");
+  const expandNotes = about.locator(".list-notes-trigger");
+  await expandNotes.waitFor();
+  assert.equal(await expandNotes.innerText(), "Show more");
+  const clampedHeight = await notes.evaluate((el) => el.clientHeight);
+  const lineHeight = await notes.evaluate((el) =>
+    Number.parseFloat(getComputedStyle(el).lineHeight),
+  );
+  assert.ok(clampedHeight <= lineHeight * 4 + 2);
+  await expandNotes.click();
+  assert.equal(await expandNotes.getAttribute("aria-expanded"), "true");
+  assert.equal(await expandNotes.innerText(), "Show less");
+  assert.ok((await notes.evaluate((el) => el.clientHeight)) > clampedHeight);
+  await expandNotes.click();
+  assert.equal(await expandNotes.getAttribute("aria-expanded"), "false");
+  await page.setViewportSize({ width: 375, height: 800 });
+  await expandNotes.waitFor();
+  assert.ok(
+    (await notes.evaluate((el) => el.clientHeight)) <=
+      (await notes.evaluate((el) =>
+        Number.parseFloat(getComputedStyle(el).lineHeight),
+      )) *
+        4 +
+        2,
+  );
+  await page.setViewportSize({ width: 1250, height: 800 });
+  await page.mouse.move(0, 0);
   for (const [width, columns] of [
     [375, 2],
     [570, 2],
@@ -78,6 +119,10 @@ try {
   const dune = page.locator(".movie").first();
   const badgeOpacity = () =>
     dune.locator(".badges").evaluate((el) => getComputedStyle(el).opacity);
+  await page.mouse.move(0, 0);
+  await page.waitForFunction(
+    () => getComputedStyle(document.querySelector(".badges")).opacity === "0",
+  );
   assert.equal(await badgeOpacity(), "0");
   await dune.hover();
   await page.waitForFunction(
@@ -119,7 +164,7 @@ try {
   }
   await dune.locator(".movie-trigger").click();
   const cast = page.locator(".cast-trigger");
-  await page.getByRole("button", { name: "Show more", exact: true }).waitFor();
+  await page.locator(".cast-trigger").waitFor();
   assert.equal(await cast.getAttribute("aria-expanded"), "false");
   await page.locator(".film-summary:has(.synopsis) + .cast").waitFor();
   assert.equal(await page.locator(".cast h3").innerText(), "Cast");

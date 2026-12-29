@@ -279,6 +279,29 @@
     });
   }
   let progress = $state(null);
+  let notesEl = $state();
+  let notesOpen = $state(false);
+  let notesLong = $state(false);
+  $effect(() => {
+    data.selected?.id;
+    notesOpen = false;
+  });
+  $effect(() => {
+    const el = notesEl;
+    const open = notesOpen;
+    data.selected?.description;
+    if (!el) {
+      notesLong = false;
+      return;
+    }
+    const update = () => {
+      notesLong = open || el.scrollHeight - el.clientHeight > 1;
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  });
   async function fill(id, count) {
     const country = data.country;
     let incomplete = false;
@@ -482,6 +505,21 @@
       </div>
       <Button class="primary" onclick={add}><Plus size={19} /> Add list</Button>
     </div>
+    {#if data.selected.description}
+      <div class="list-about">
+        <div class={["list-notes", { clamp: !notesOpen }]} bind:this={notesEl}>
+          {@html data.selected.description}
+        </div>
+        {#if notesLong}
+          <Collapsible bind:open={notesOpen}>
+            <CollapsibleTrigger class="list-notes-trigger">
+              <span>Show more</span><span>Show less</span>
+            </CollapsibleTrigger>
+            <CollapsiblePanel></CollapsiblePanel>
+          </Collapsible>
+        {/if}
+      </div>
+    {/if}
     {#if data.selected.mine}<Button
         class="manage"
         onclick={() => show("Manage list")}

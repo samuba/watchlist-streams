@@ -55,7 +55,12 @@ export async function runRefresh(options = {}) {
         try {
           const result = await loadSource(first.source);
           if (!result.items.length || result.items.length > 3000) throw Error();
-          await call({ id, action: "source", items: result.items });
+          await call({
+            id,
+            action: "source",
+            items: result.items,
+            description: result.description || "",
+          });
         } catch {
           await call({ id, action: "warning" });
           failures++;

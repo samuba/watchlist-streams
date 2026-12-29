@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { json, error } from "@sveltejs/kit";
 import { readPage } from "#lib/server/films.js";
+import { sanitizeDescription } from "#lib/description.js";
 
 async function listMeta(db, id) {
   return db
@@ -52,10 +53,28 @@ export async function POST({ request }) {
       error(400, "Invalid list");
     const encoded = JSON.stringify(body.items);
     if (encoded.length > 1500000) error(400, "Invalid list");
-    await db
-      .prepare("update lists set items=?,updated=?,warning=null where id=?")
-      .bind(encoded, Date.now(), body.id)
-      .run();
+    if (
+      body.description != null &&
+      (typeof body.description !== "string" || body.description.length > 40000)
+    )
+      error(400, "Invalid list");
+    if (typeof body.description === "string")
+      await db
+        .prepare(
+          "update lists set items=?,description=?,updated=?,warning=null where id=?",
+        )
+        .bind(
+          encoded,
+          sanitizeDescription(body.description) || null,
+          Date.now(),
+          body.id,
+        )
+        .run();
+    else
+      await db
+        .prepare("update lists set items=?,updated=?,warning=null where id=?")
+        .bind(encoded, Date.now(), body.id)
+        .run();
     return json({ count: body.items.length });
   }
   if (body.action === "warning") {

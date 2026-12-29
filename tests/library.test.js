@@ -7,6 +7,11 @@ import {
   csvFilms,
   importUrl,
 } from "../src/lib/server/import.js";
+import {
+  imdbDescription,
+  letterboxdDescription,
+  sanitizeDescription,
+} from "../src/lib/description.js";
 import { offers } from "../src/lib/shared.js";
 
 test("accepts direct public list and watchlist links only", () => {
@@ -69,6 +74,7 @@ test("localized IMDb profile links import the public watchlist without recommend
     source,
     name: "My Watchlist",
     items: [{ imdb: "tt123", title: "Movie", year: 2024, rating: 8 }],
+    description: "",
   });
 });
 
@@ -124,6 +130,49 @@ test("Letterboxd list pagination and film metadata", () => {
   assert.deepEqual(result.items, [
     { slug: "movie", title: "Movie", year: "2020" },
   ]);
+  assert.equal(result.description, "");
+});
+test("keeps formatted list descriptions and drops unsafe markup", () => {
+  assert.equal(
+    letterboxdDescription(
+      `<div id="list-notes" hidden><p>Loved by <i>some</i>.</p><p>See <a href="https://boxd.it/p0iA">this list</a>.<script>alert(1)</script></p></div>`,
+    ),
+    `<p>Loved by <i>some</i>.</p><p>See <a href="https://boxd.it/p0iA" target="_blank" rel="noreferrer">this list</a>.</p>`,
+  );
+  assert.equal(
+    letterboxdDescription(
+      `<div class="body-text js-collapsible-text"><p>Short notes with <a href="javascript:alert(1)">a bad link</a>.</p></div>`,
+    ),
+    "<p>Short notes with a bad link.</p>",
+  );
+  assert.equal(
+    letterboxdDescription("<title>Watchlist • Letterboxd</title>"),
+    "",
+  );
+  assert.equal(
+    imdbDescription(
+      '<script id="__NEXT_DATA__">' +
+        JSON.stringify({
+          props: {
+            pageProps: {
+              mainColumnData: {
+                list: {
+                  description: {
+                    originalText: { plainText: "First line\n\nSecond line" },
+                  },
+                },
+              },
+            },
+          },
+        }) +
+        "</script>",
+    ),
+    "<p>First line</p><p>Second line</p>",
+  );
+  assert.equal(
+    sanitizeDescription('<p onclick="alert(1)">Safe</p><img src=x>'),
+    "<p>Safe</p>",
+  );
 });
 test("IMDb list JSON and incomplete page detection", () => {
   const html =

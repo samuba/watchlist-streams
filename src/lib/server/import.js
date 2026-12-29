@@ -1,5 +1,6 @@
 import { parseDocument } from "htmlparser2";
 import { findAll, textContent } from "domutils";
+import { imdbDescription, letterboxdDescription } from "#lib/description.js";
 const invalidSource =
   "Paste a public Letterboxd or IMDb list or watchlist URL.";
 export function parseSource(value) {
@@ -167,7 +168,12 @@ export function readList(html, source) {
     .split(/ • | - IMDb/)[0]
     .trim();
   if (source.startsWith("https://www.imdb.com/"))
-    return { name, items: imdbList(html), next: false };
+    return {
+      name,
+      items: imdbList(html),
+      next: false,
+      description: imdbDescription(html),
+    };
   const nodes = findAll(
     (t) => t.name === "a" || t.attribs["data-item-slug"],
     parseDocument(html).children,
@@ -187,24 +193,37 @@ export function readList(html, source) {
     }
     if (a.class?.includes("next") && /\/page\/\d+/.test(a.href)) next = true;
   }
-  return { name, items: [...items.values()], next };
+  return {
+    name,
+    items: [...items.values()],
+    next,
+    description: letterboxdDescription(html),
+  };
 }
 export async function importUrl(value) {
   const source = parseSource(value);
   let items = [],
-    name;
+    name,
+    description;
   for (let i = 1; i <= 20; i++) {
     const result = readList(
       await page(i === 1 ? source : source + "page/" + i + "/"),
       source,
     );
     name ||= result.name;
+    description ||= result.description;
     if (!result.items.length)
       throw Error(
         "No films were readable. Check that the list is public or use CSV.",
       );
     items.push(...result.items);
-    if (!result.next) return { items, name: name || "Watchlist", source };
+    if (!result.next)
+      return {
+        items,
+        name: name || "Watchlist",
+        source,
+        description: description || "",
+      };
   }
   throw Error("This list exceeds 20 pages. Import it as CSV.");
 }

@@ -496,6 +496,59 @@ footer,
 .manage {
   margin-top: 8px;
 }
+.list-about {
+  margin-top: 12px;
+  max-width: 46rem;
+}
+.list-notes {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.list-notes.clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+.list-notes p + p,
+.list-notes ul,
+.list-notes ol {
+  margin-top: 0.7em;
+}
+.list-notes.clamp :is(p, ul, ol) {
+  margin: 0;
+}
+.list-notes ul,
+.list-notes ol {
+  padding-left: 1.2em;
+}
+.list-notes a {
+  color: #d3d4dc;
+  text-decoration: underline;
+  text-decoration-color: #777980;
+  text-underline-offset: 3px;
+}
+.list-notes a:is(:hover, :focus-visible) {
+  color: var(--mint);
+  text-decoration-color: currentColor;
+}
+.list-notes-trigger {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 550;
+  color: inherit;
+}
+.list-notes-trigger:is(:hover, :focus-visible) span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.list-notes-trigger[data-open] span:first-child,
+.list-notes-trigger[data-closed] span:last-child {
+  display: none;
+}
 small {
   display: block;
   padding: 10px;

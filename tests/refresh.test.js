@@ -43,7 +43,7 @@ test("refresh stores lookups from the runner and reloads list sources there", as
       return;
     }
     if (body.action === "source") {
-      sources.push(body.items);
+      sources.push(body);
       lists.watchlist = body.items;
       res.end(JSON.stringify({ count: body.items.length }));
       return;
@@ -82,12 +82,14 @@ test("refresh stores lookups from the runner and reloads list sources there", as
           { slug: "jackie-brown", title: "Jackie Brown", year: "1997" },
           { slug: "source-code", title: "Source Code", year: "2011" },
         ],
+        description: "<p>Updated notes.</p>",
       }),
       lookup: async (item) => ({ ...item, tmdb: item.tmdb || 1, regions: {} }),
     });
     assert.equal(result.failures, 0);
     assert.equal(sources.length, 1);
-    assert.equal(sources[0].length, 2);
+    assert.equal(sources[0].items.length, 2);
+    assert.equal(sources[0].description, "<p>Updated notes.</p>");
     assert.deepEqual(
       films.map((entry) => entry.key),
       ["search:Dune: Part Two:", "lb:jackie-brown", "lb:source-code"],
