@@ -21,6 +21,7 @@ try {
   await waitForFilms(16);
   for (const [width, columns] of [
     [375, 2],
+    [570, 2],
     [720, 3],
     [1024, 4],
     [1920, 4],
@@ -34,6 +35,10 @@ try {
           cards.filter((card) => card.offsetTop === cards[0].offsetTop).length,
       );
     assert.equal(firstRow, columns, `Poster columns at ${width}px`);
+    const poster = await page.locator(".movie .poster").first().boundingBox();
+    assert.ok(poster.height <= 310, `Poster height at ${width}px`);
+    assert.ok(Math.abs(poster.height - poster.width * 1.5) < 1);
+    if (width === 1920) assert.ok(poster.height > 309);
   }
   assert.equal(
     await page
