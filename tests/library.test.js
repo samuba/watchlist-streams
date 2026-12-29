@@ -12,7 +12,11 @@ import {
   letterboxdDescription,
   sanitizeDescription,
 } from "../src/lib/description.js";
-import { listOrigin, presentSavedList } from "../src/lib/server/lists.js";
+import {
+  listOrigin,
+  presentSavedList,
+  removeFilm,
+} from "../src/lib/server/lists.js";
 import { offers } from "../src/lib/shared.js";
 
 test("accepts direct public list and watchlist links only", () => {
@@ -321,4 +325,36 @@ test("detects IMDb and Letterboxd list origins from source URLs or CSV items", (
     null,
   );
   assert.equal(listOrigin({ source: null }), null);
+});
+
+test("removes one CSV film when the saved index still matches", () => {
+  const items = [
+    { title: "Heat", year: "1995", imdb: "tt0113277" },
+    { title: "Jackie Brown", year: "1997", slug: "jackie-brown" },
+    { title: "Source Code", year: "2011" },
+  ];
+  assert.deepEqual(
+    removeFilm(items, {
+      index: 1,
+      title: "Jackie Brown",
+      year: "1997",
+      slug: "jackie-brown",
+    }),
+    [
+      { title: "Heat", year: "1995", imdb: "tt0113277" },
+      { title: "Source Code", year: "2011" },
+    ],
+  );
+  assert.deepEqual(
+    removeFilm(items, { index: 2, title: "Source Code", year: "2011" }),
+    items.slice(0, 2),
+  );
+  assert.throws(
+    () => removeFilm(items, { index: 0, title: "Jackie Brown", year: "1997" }),
+    /Film not found/,
+  );
+  assert.throws(
+    () => removeFilm(items, { index: 9, title: "Heat" }),
+    /Film not found/,
+  );
 });

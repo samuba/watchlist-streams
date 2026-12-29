@@ -405,6 +405,27 @@
       });
     });
   }
+  let canRemoveFilms = $derived(
+    Boolean(data.selected?.mine && !data.selected?.source),
+  );
+  function removeFilmFromList() {
+    const current = film;
+    if (!current || !data.selected) return;
+    return run(async () => {
+      await post({
+        action: "remove-film",
+        id: data.selected.id,
+        index: current.i,
+        slug: current.slug,
+        imdb: current.imdb,
+        title: current.title,
+        year: current.year,
+      });
+      records = records.filter((_, index) => index !== current.i);
+      close();
+      await refreshAll();
+    });
+  }
 </script>
 
 <svelte:head>
@@ -795,16 +816,20 @@
             </span><ChevronRight size={18} />{/if}
         </div>
       {:else}<div class="empty">
-          <p>No films match your filters.</p>
-          <Button
-            class="primary"
-            onclick={() => {
-              reset();
-              mode = "All films";
-            }}
-          >
-            Clear filters
-          </Button>
+          {#if records.length}
+            <p>No films match your filters.</p>
+            <Button
+              class="primary"
+              onclick={() => {
+                reset();
+                mode = "All films";
+              }}
+            >
+              Clear filters
+            </Button>
+          {:else}
+            <p>This list has no films.</p>
+          {/if}
         </div>{/each}
     </section>
   {/if}
@@ -1051,6 +1076,34 @@
         >
           Search Prime Video<ArrowUpRight size={16} />
         </a>{/if}
+      {#if canRemoveFilms}
+        <AlertDialog>
+          <AlertDialogTrigger
+            class="option text-red-300"
+            disabled={busy}
+            aria-label={"Remove " + film.title + " from this list"}
+          >
+            Remove from list<Trash2 size={17} />
+          </AlertDialogTrigger>
+          <AlertDialogContent class="popup">
+            <AlertDialogTitle>Remove film?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes {film.title} from {listLabel(data.selected)} only.
+            </AlertDialogDescription>
+            <div class="flex justify-end gap-3 mt-5">
+              <AlertDialogClose class="pill">Cancel</AlertDialogClose>
+              <AlertDialogClose
+                data-agent-confirm="Removes this film from the list"
+                value="confirm"
+                class="primary"
+                onclick={() => removeFilmFromList()}
+              >
+                Confirm removal
+              </AlertDialogClose>
+            </div>
+          </AlertDialogContent>
+        </AlertDialog>
+      {/if}
       <small>Availability by JustWatch via TMDB</small>
     {/if}
     {#if message && modal !== "Add list"}<p class="notice" role="alert">{message}</p>{/if}

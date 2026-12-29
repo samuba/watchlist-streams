@@ -13,6 +13,11 @@ export function providerName(name) {
 export function listLabel(list) {
   return list?.sourceOwner ? list.name + " by " + list.sourceOwner : list?.name;
 }
+export function filmKey(f) {
+  return f.slug
+    ? "lb:" + f.slug
+    : f.imdb || "search:" + f.title + ":" + (f.year || "");
+}
 export function offers(f, c, selected = null) {
   const r = f.regions?.[c] || {};
   const order = [

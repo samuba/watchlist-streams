@@ -1,4 +1,5 @@
 import { sanitizeDescription } from "#lib/description.js";
+import { filmKey } from "#lib/shared.js";
 
 export function missingColumn(error, column) {
   return new RegExp("no such column: " + column, "i").test(
@@ -35,6 +36,15 @@ export function presentSavedList({ name, source, sourceOwner }) {
     }
   }
   return { name: nextName, sourceOwner: owner };
+}
+
+export function removeFilm(items, film) {
+  if (!Array.isArray(items)) throw Error("Film not found");
+  const index = film?.index;
+  if (!Number.isInteger(index) || index < 0 || index >= items.length)
+    throw Error("Film not found");
+  if (filmKey(items[index]) !== filmKey(film)) throw Error("Film not found");
+  return items.toSpliced(index, 1);
 }
 
 export function listOrigin({ source, firstImdb, firstSlug }) {

@@ -1,10 +1,8 @@
+import { filmKey } from "#lib/shared.js";
 import { rottenTomatoes } from "./rotten-tomatoes.js";
 import { directorLinks, letterboxdCredits } from "./directors.js";
 import { page } from "./import.js";
-export const key = (f) =>
-  f.slug
-    ? "lb:" + f.slug
-    : f.imdb || "search:" + f.title + ":" + (f.year || "");
+export const key = filmKey;
 export async function fetchTMDB(token, path) {
   const u = new URL("https://api.themoviedb.org/3/" + path);
   const headers = {};

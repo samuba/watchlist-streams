@@ -7,6 +7,7 @@ import { sanitizeDescription } from "#lib/description.js";
 import {
   missingColumn,
   missingDescriptionColumn,
+  removeFilm,
 } from "#lib/server/lists.js";
 import {
   fetchTMDB,
@@ -83,6 +84,33 @@ export async function POST(event) {
       .run();
     if (b.action === "remove") await removeImport(env, b.id);
     return json({});
+  }
+  if (b.action === "remove-film") {
+    if (typeof b.id !== "string" || !b.id) error(400, "Invalid request");
+    const row = await db
+      .prepare("select source, items from lists where id=? and owner=?")
+      .bind(b.id, user.id)
+      .first();
+    if (!row) error(404, "List not found");
+    if (row.source)
+      error(400, "Remove this film from the original list, then refresh.");
+    let items;
+    try {
+      items = JSON.parse(row.items);
+    } catch {
+      error(400, "Invalid list");
+    }
+    let next;
+    try {
+      next = removeFilm(items, b);
+    } catch (e) {
+      error(404, e.message);
+    }
+    await db
+      .prepare("update lists set items=?, updated=? where id=? and owner=?")
+      .bind(JSON.stringify(next), Date.now(), b.id, user.id)
+      .run();
+    return json({ count: next.length });
   }
   if (b.action === "resume") {
     if (typeof b.id !== "string" || !b.id) error(400, "Invalid request");
