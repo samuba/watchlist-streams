@@ -7,6 +7,11 @@
     AlertDialogTrigger,
     AlertDialogDescription,
   } from "@ui-sdk/svelte/alert-dialog";
+  import {
+    Collapsible,
+    CollapsiblePanel,
+    CollapsibleTrigger,
+  } from "@ui-sdk/svelte/collapsible";
   import { Button } from "@ui-sdk/svelte/button";
   import {
     Select,
@@ -75,6 +80,7 @@
     offers,
     providerName,
   } from "#lib/shared.js";
+  import { normalizeSearch, searchIndex } from "#lib/search.js";
   import icons from "#lib/icons.json";
   let { data } = $props();
   let query = $state(""),
@@ -168,6 +174,7 @@
       ...f,
       i,
       o: offers(f, data.country, selectedProviders),
+      search: searchIndex(f),
     })),
   );
   let providers = $derived([
@@ -176,17 +183,16 @@
       new Set(films.flatMap((f) => [...f.o.included, ...f.o.paid])),
     ).sort(),
   ]);
+  let searchTerm = $derived(normalizeSearch(query));
+  let matchingFilms = $derived(
+    searchTerm ? films.filter((f) => f.search.includes(searchTerm)) : films,
+  );
   let unavailable = $derived(
-    films.filter(
-      (f) =>
-        !f.o.primary.length &&
-        f.title.toLowerCase().includes(query.trim().toLowerCase()),
-    ).length,
+    matchingFilms.filter((f) => !f.o.primary.length).length,
   );
   let results = $derived.by(() => {
-    let items = films.filter(
+    let items = matchingFilms.filter(
       (f) =>
-        f.title.toLowerCase().includes(query.trim().toLowerCase()) &&
         (!saved || showUnavailable || f.o.primary.length) &&
         (mode === "All films" ||
           (mode === "Streaming"
@@ -461,7 +467,7 @@
       <InputGroup class="search">
         <Search size={18} /><Input
           aria-label="Search films"
-          placeholder="Search films..."
+          placeholder="Title, director or cast"
           bind:value={query}
         /><InputClear aria-label="Clear search"><X size={15} /></InputClear>
       </InputGroup>
@@ -982,6 +988,21 @@
         </div>
       </div>
       {#if film.overview}<p class="synopsis">{film.overview}</p>{/if}
+      {#if film.cast?.length}
+        <Collapsible class="cast">
+          <CollapsibleTrigger class="cast-trigger">
+            Cast <span>{film.cast.length}</span>
+            <ChevronDown size={16} />
+          </CollapsibleTrigger>
+          <CollapsiblePanel class="cast-panel">
+            <ul>
+              {#each film.cast as name (name)}
+                <li>{name}</li>
+              {/each}
+            </ul>
+          </CollapsiblePanel>
+        </Collapsible>
+      {/if}
       {#each [["Included with subscription", film.o.stream], ["Free or ad-supported", film.o.free], ["Rent", film.o.rent], ["Buy", film.o.buy]] as group (group[0])}
         {#if group[1].length}<h3>{group[0]}</h3>
           <div class="flex gap-2 flex-wrap">

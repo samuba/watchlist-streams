@@ -32,7 +32,7 @@ export async function hydrate(db, items, country) {
     for (const r of results)
       byKey.set(r.key, {
         ...JSON.parse(r.data),
-        regions: { [country]: JSON.parse(r.region) },
+        ...(r.updated && { regions: { [country]: JSON.parse(r.region) } }),
         updated: r.updated,
       });
   }

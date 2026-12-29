@@ -19,6 +19,7 @@ export default defineConfig({
             "alert-dialog",
             "button",
             "checkbox",
+            "collapsible",
             "dialog",
             "field",
             "file-input",

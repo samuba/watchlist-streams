@@ -2,6 +2,8 @@
 
 [Open Watchlist Streams](https://watchlist-streams.szb.workers.dev) to browse public film lists, search by title, filter providers and compare subscription, free, rental and purchase offers. Germany is the default. Signed-in viewers can save their country and manage their lists.
 
+Search a list by title, international release title, director or cast member. Search ignores capitalization and Latin accents and respects availability and provider filters. Open a film and expand **Cast** to see credited actors. New lookups use TMDB titles, translations and credits, with Cinemeta as a fallback for cast names. Staff Picks and the initial public watchlist also include names and titles from Letterboxd.
+
 ## Provider preferences
 
 Under **Account → Streaming providers**, select the services to include across all lists and countries. Amazon Prime Video covers the subscription. Amazon Video covers rentals and purchases. In **All films**, **Show unavailable** reveals titles with no matching offers, including those still awaiting a check. Clear the selection and save to restore all providers.

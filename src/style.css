@@ -672,6 +672,51 @@ footer a {
     gap: 0 14px;
   }
 }
+.cast {
+  margin-top: 16px;
+  border-block: 1px solid var(--line);
+}
+.cast-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.cast-trigger span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.cast-trigger svg {
+  margin-left: auto;
+}
+.cast-trigger[data-open] svg {
+  transform: rotate(180deg);
+}
+.cast-panel ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px 16px;
+  padding-bottom: 16px;
+  font-size: 13px;
+  color: #d3d4dc;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cast-trigger svg {
+    transition: transform 200ms;
+  }
+  .cast-panel {
+    height: var(--collapsible-panel-height);
+    overflow: hidden;
+    transition: height 200ms ease-out;
+  }
+  .cast-panel:is([data-starting-style], [data-ending-style]) {
+    height: 0;
+  }
+}
 .popup .synopsis {
   color: #d3d4dc;
   font-size: 14px;

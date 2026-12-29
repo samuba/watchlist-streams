@@ -48,8 +48,27 @@ export async function lookup(input, env) {
       ).results?.[0]?.id;
     if (!f.tmdb) throw Error("No matching movie");
     const m = await tmdb(
-      "movie/" + f.tmdb + "?append_to_response=watch/providers,credits",
+      "movie/" +
+        f.tmdb +
+        "?append_to_response=watch/providers,credits,alternative_titles,translations",
     );
+    f.alternativeTitles = [
+      ...new Set(
+        [
+          m.title,
+          m.original_title,
+          ...(m.alternative_titles?.titles ?? []).map((item) => item.title),
+          ...(m.translations?.translations ?? []).map(
+            (item) => item.data?.title,
+          ),
+          ...(f.alternativeTitles ?? []),
+        ].filter((title) => title && title !== f.title),
+      ),
+    ];
+    if (m.credits?.cast?.length)
+      f.cast = [
+        ...new Set(m.credits.cast.map((person) => person.name).filter(Boolean)),
+      ];
     f.runtime = m.runtime || f.runtime;
     f.productionCountries =
       m.production_countries
@@ -107,6 +126,12 @@ export async function lookup(input, env) {
       ).meta;
       f.rating = meta.imdbRating || f.rating;
       f.poster ||= meta.poster;
+      if (!f.cast?.length && Array.isArray(meta.cast))
+        f.cast = [
+          ...new Set(
+            meta.cast.filter((name) => typeof name === "string" && name),
+          ),
+        ];
     } catch {}
   const rt = await ratings;
   if (rt) f.rt = rt;

@@ -42,6 +42,35 @@ try {
   assert.equal(await dune.locator(".ratings > *").count(), 3);
   await page.getByRole("radio", { name: "All films" }).click();
   await waitForFilms(18);
+  const search = page.getByLabel("Search films");
+  for (const [term, title] of [
+    ["기생충", "Parasite"],
+    ["Parasitos", "Parasite"],
+    ["denis villeneuve", "Dune: Part Two"],
+    ["timothee chalamet", "Dune: Part Two"],
+  ]) {
+    await search.fill(term);
+    await page.locator(".movie").filter({ hasText: title }).first().waitFor();
+    assert.equal(
+      await page.locator(".movie").filter({ hasText: "Whiplash" }).count(),
+      0,
+    );
+  }
+  await dune.locator(".movie-trigger").click();
+  const cast = page.getByRole("button", { name: /^Cast/ });
+  assert.equal(await cast.getAttribute("aria-expanded"), "false");
+  await cast.click();
+  const actor = page
+    .locator(".cast-panel")
+    .getByText("Timothée Chalamet", { exact: true });
+  await actor.waitFor();
+  assert.equal(await cast.getAttribute("aria-expanded"), "true");
+  await key("Space");
+  await actor.waitFor({ state: "hidden" });
+  await key("Escape");
+  await page.locator(".film-meta").waitFor({ state: "detached" });
+  await search.fill("");
+  await waitForFilms(18);
   for (const [title, production] of [
     ["Dune: Part Two", "United States"],
     ["Perfect Days", "Germany, Japan"],
