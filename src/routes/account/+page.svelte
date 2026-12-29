@@ -250,18 +250,8 @@
     </section>
   {:else}
     <div class="account-header">
-      <div>
-        <h1>Account</h1>
-        <p class="account-email">{data.email}</p>
-      </div>
-      <Button
-        class="auth"
-        data-agent-confirm="Signs out of your account"
-        disabled={busy}
-        onclick={signOut}
-      >
-        <LogOut size={16} />Sign out
-      </Button>
+      <h1>Account</h1>
+      <p class="account-email">{data.email}</p>
     </div>
 
     {#if message}<p class="notice" role="alert">{message}</p>{/if}
@@ -369,6 +359,17 @@
         </Button>
       </div>
     </section>
+
+    <div class="account-signout">
+      <Button
+        class="auth"
+        data-agent-confirm="Signs out of your account"
+        disabled={busy}
+        onclick={signOut}
+      >
+        <LogOut size={16} />Sign out
+      </Button>
+    </div>
 
     <ProviderDialog
       bind:open={providersOpen}

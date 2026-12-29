@@ -641,6 +641,16 @@ try {
   await page.getByRole("heading", { name: "Account", exact: true }).waitFor();
   await page.getByText("test@example.com").waitFor();
   await page.locator(".account-list-row").first().waitFor();
+  const preferencesBox = await page
+    .getByRole("heading", { name: "Preferences", exact: true })
+    .boundingBox();
+  const signOutBox = await page
+    .getByRole("button", { name: "Sign out", exact: true })
+    .boundingBox();
+  assert.ok(
+    preferencesBox && signOutBox && signOutBox.y > preferencesBox.y,
+    "Sign out sits below preferences",
+  );
   assert.equal(await page.locator(".account-list-row").count(), 2);
   assert.equal(await page.locator(".account-list-row .source-logo.dots").count(), 1);
   assert.equal(await page.locator(".account-list-row .source-logo.imdb").count(), 1);
