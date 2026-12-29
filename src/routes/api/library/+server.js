@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { error, json } from "@sveltejs/kit";
 import { identity } from "#lib/server/auth.js";
 import { countries } from "#lib/shared.js";
-import { discover, csvItems, importUrl } from "#lib/server/import.js";
+import { csvFilms, importUrl } from "#lib/server/import.js";
 import {
   fetchTMDB,
   updateFilms,
@@ -103,15 +103,11 @@ export async function POST(event) {
     error(400, "You can save up to 50 lists.");
   let list;
   try {
-    if (b.action === "discover") {
-      const result = await discover(b.value, b.site);
-      return json(Array.isArray(result) ? { choices: result } : result);
-    }
-    list = b.csv
-      ? { items: csvItems(b.csv), name: b.name || "Imported films" }
+    list = b.items
+      ? { items: csvFilms(b.items), name: b.name || "Imported films" }
       : await importUrl(b.value);
   } catch (e) {
-    error(400, e.message);
+    return json({ message: e.message }, { status: 400 });
   }
   if (
     !list.items.length ||

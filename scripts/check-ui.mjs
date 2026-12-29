@@ -331,6 +331,54 @@ try {
     (await page.locator(".digit").allTextContents()).join(""),
     "123456",
   );
+  await page.route(
+    "**/__data.json?*",
+    async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      const data = json.nodes.at(-1).data;
+      data[0].email = data.push("test@example.com") - 1;
+      await route.fulfill({ response, json });
+    },
+    { times: 1 },
+  );
+  await popup.getByRole("button", { name: "Sign in", exact: true }).click();
+  await popup.getByRole("radio", { name: "URL" }).waitFor();
+  assert.deepEqual(await popup.getByRole("radio").allInnerTexts(), [
+    "URL",
+    "CSV",
+  ]);
+  const imports = [];
+  await page.route("**/api/library", (route) => {
+    imports.push(route.request().postDataJSON());
+    return route.fulfill(
+      imports.length === 1
+        ? { status: 400, json: { message: "IMDb blocked access. Use CSV." } }
+        : { json: { id: listId, count: 0 } },
+    );
+  });
+  const url = "https://www.imdb.com/de/user/p.example/watchlist/";
+  await page.getByLabel("List URL").fill(url);
+  await byName("Import list").click();
+  await popup.getByText("IMDb blocked access. Use CSV.").waitFor();
+  assert.deepEqual(imports, [{ value: url, share: true }]);
+  await popup.getByRole("radio", { name: "CSV" }).click();
+  await popup.locator('input[type="file"]').setInputFiles({
+    name: "Watchlist.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "Const,Title,Year,Notes\ntt123,Movie,2020,Private notes",
+    ),
+  });
+  const loaded = page.waitForResponse((r) => r.url().includes("/api/films?"));
+  await byName("Import CSV").click();
+  await loaded;
+  await popup.waitFor({ state: "hidden" });
+  assert.deepEqual(imports[1], {
+    items: [{ title: "Movie", year: "2020", imdb: "tt123" }],
+    name: "Watchlist",
+    share: false,
+  });
   assert.deepEqual(errors, []);
   console.log("UI, keyboard, OTP and agent checks passed");
 } finally {

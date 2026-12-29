@@ -3,7 +3,7 @@ import { defineConfig } from "vite";
 import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
-  optimizeDeps: { include: ["@ui-sdk/svelte/agent"] },
+  optimizeDeps: { include: ["@ui-sdk/svelte/agent", "papaparse"] },
   environments: {
     ssr: {
       optimizeDeps: {

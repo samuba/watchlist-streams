@@ -1,20 +1,118 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseSource, readList, csvItems } from "../src/lib/server/import.js";
+import { csvItems } from "../src/lib/csv.js";
+import {
+  parseSource,
+  readList,
+  csvFilms,
+  importUrl,
+} from "../src/lib/server/import.js";
 import { offers } from "../src/lib/shared.js";
 
-test("normalizes profile IDs and public URLs", () => {
-  assert.equal(parseSource("dave"), "https://letterboxd.com/dave/");
-  assert.equal(
-    parseSource("ur1234567"),
-    "https://www.imdb.com/user/ur1234567/",
+test("accepts direct public list and watchlist links only", () => {
+  for (const [url, normalized] of [
+    [
+      "https://letterboxd.com/dave/watchlist",
+      "https://letterboxd.com/dave/watchlist/",
+    ],
+    [
+      "https://letterboxd.com/dave/list/test/?foo=1",
+      "https://letterboxd.com/dave/list/test/",
+    ],
+    [
+      "https://m.imdb.com/list/ls123/?ref_=abc",
+      "https://www.imdb.com/list/ls123/",
+    ],
+    [
+      "https://imdb.com/de-DE/user/ur1234567/watchlist",
+      "https://www.imdb.com/user/ur1234567/watchlist/",
+    ],
+  ])
+    assert.equal(parseSource(url), normalized);
+  for (const url of [
+    "dave",
+    "ur1234567",
+    "https://letterboxd.com/dave/",
+    "https://imdb.com.example.org/list/ls123",
+    "https://letterboxd.com/settings/account",
+    "https://www.imdb.com/user/p./watchlist/",
+    "ftp://imdb.com/list/ls123",
+  ])
+    assert.throws(() => parseSource(url));
+});
+
+test("localized IMDb profile links import the public watchlist without recommendations", async (t) => {
+  const url =
+    "https://www.imdb.com/de/user/p.abc12def3456/watchlist/?ref_=test";
+  const source = "https://www.imdb.com/user/p.abc12def3456/watchlist/";
+  const movie = {
+    id: "tt123",
+    titleText: { text: "Movie" },
+    releaseYear: { year: 2024 },
+    ratingsSummary: { aggregateRating: 8 },
+  };
+  const mainColumnData = {
+    predefinedList: {
+      titleListItemSearch: { total: 1, edges: [{ node: { item: movie } }] },
+    },
+    recommended: [{ id: "tt555", titleText: { text: "Other" } }],
+  };
+  const html =
+    '<title>My Watchlist - IMDb</title><script id="__NEXT_DATA__">' +
+    JSON.stringify({ props: { pageProps: { mainColumnData } } }) +
+    "</script>";
+  t.mock.method(globalThis, "fetch", async (u) => {
+    assert.equal(u, source);
+    return new Response(html);
+  });
+  assert.deepEqual(await importUrl(url), {
+    source,
+    name: "My Watchlist",
+    items: [{ imdb: "tt123", title: "Movie", year: 2024, rating: 8 }],
+  });
+});
+
+test("IMDb challenge responses offer CSV instead of saving an empty list", async (t) => {
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(null, { status: 202 }),
   );
-  assert.equal(
-    parseSource("https://m.imdb.com/list/ls123/?ref_=abc"),
-    "https://www.imdb.com/list/ls123/",
+  await assert.rejects(
+    importUrl("https://www.imdb.com/user/p.example/watchlist/"),
+    /IMDb blocked.*CSV/,
   );
-  assert.throws(() => parseSource("https://imdb.com.example.org/list/ls123"));
-  assert.throws(() => parseSource("https://letterboxd.com/settings/account"));
+});
+
+test("IMDb reads localized list rows and structured list data", () => {
+  const source = "https://www.imdb.com/list/ls123/";
+  const html =
+    '<a href="/title/tt999/">Unrelated</a><li class="ipc-metadata-list-summary-item"><a href="/de/title/tt123/">1. Film</a></li>';
+  assert.deepEqual(
+    readList(html, source).items.map((x) => x.imdb),
+    ["tt123"],
+  );
+  const ld =
+    '<script type="application/ld+json">{"itemListElement":[{"item":{"name":"Film","url":"https://www.imdb.com/title/tt123/"}}]}</script>';
+  assert.equal(readList(ld, source).items[0].title, "Film");
+});
+
+test("CSV imports only keep film fields and valid IDs", () => {
+  const [film] = csvFilms([
+    {
+      title: "Film",
+      slug: "../bad",
+      imdb: "tt123",
+      privateNotes: "secret",
+      rating: 12,
+      regions: {},
+    },
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(film)), {
+    title: "Film",
+    imdb: "tt123",
+  });
+  assert.throws(() => csvItems("Title,Year\n"));
 });
 test("Letterboxd list pagination and film metadata", () => {
   const result = readList(

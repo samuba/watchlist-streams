@@ -1,51 +1,66 @@
 import { parseDocument } from "htmlparser2";
 import { findAll, textContent } from "domutils";
-import Papa from "papaparse";
-export function parseSource(value, site) {
-  let s = String(value).trim();
-  if (/^[\w-]+$/.test(s)) {
-    if (site === "IMDb" || /^ur\d+$/.test(s)) {
-      if (!/^ur\d+$/.test(s))
-        throw Error(
-          "Use an IMDb user ID like ur1234567 or a public profile URL.",
-        );
-      s = "https://www.imdb.com/user/" + s + "/";
-    } else s = "https://letterboxd.com/" + s + "/";
-  }
-  let u;
+const invalidSource =
+  "Paste a public Letterboxd or IMDb list or watchlist URL.";
+export function parseSource(value) {
+  let url;
   try {
-    u = new URL(s.includes("://") ? s : "https://" + s);
+    url = new URL(String(value).trim());
   } catch {
-    throw Error("Enter a profile or public list URL.");
+    throw Error(invalidSource);
   }
-  const host = u.hostname.replace(/^(www|m)\./, "");
-  const path = u.pathname.replace(/\/+$/, "") + "/";
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.port
+  )
+    throw Error(invalidSource);
+  const host = url.hostname.replace(/^(www|m)\./, "");
+  const path = url.pathname.replace(/\/+$/, "") + "/";
   if (
     host === "letterboxd.com" &&
-    /^\/[\w-]+\/(?:lists\/|watchlist\/|list\/[\w-]+\/)?$/.test(path)
+    /^\/[\w-]+\/(?:watchlist|list\/[\w-]+)\/$/.test(path)
   )
     return "https://letterboxd.com" + path;
-  if (
-    host === "imdb.com" &&
-    /^\/(?:user\/ur\d+\/(?:lists\/|watchlist\/)?|list\/ls\d+\/)$/.test(path)
-  )
-    return "https://www.imdb.com" + path;
-  throw Error("Use a Letterboxd or IMDb profile, watchlist or list URL.");
+  if (host === "imdb.com") {
+    const canonical = path.replace(/^\/[a-z]{2}(?:-[a-z]{2})?\//i, "/");
+    if (
+      /^\/(?:user\/(?:ur\d+|p\.[\w-]+)\/watchlist|list\/ls\d+)\/$/.test(
+        canonical,
+      )
+    )
+      return "https://www.imdb.com" + canonical;
+  }
+  throw Error(invalidSource);
 }
-export async function page(url) {
+export async function page(url, redirects = 0) {
   const r = await fetch(url, {
     redirect: "manual",
     signal: AbortSignal.timeout(10000),
     headers: { "Accept-Language": "en-US" },
   });
-  if (r.status === 302 || r.status === 301) {
+  const imdb = url.startsWith("https://www.imdb.com/");
+  if (imdb && [202, 401, 403, 429].includes(r.status))
+    throw Error(
+      "IMDb blocked access to this list. Check that it’s public. If it is, export it from IMDb and use the CSV tab.",
+    );
+  if (
+    redirects < 3 &&
+    [301, 302, 303, 307, 308].includes(r.status) &&
+    r.headers.has("location")
+  ) {
     const target = new URL(r.headers.get("location"), url);
+    if (imdb && target.origin === "https://www.imdb.com") {
+      const next = parseSource(target.href);
+      if (next !== url) return page(next, redirects + 1);
+    }
     if (
       target.origin === "https://letterboxd.com" &&
       /^\/film\/[\w-]+\/$/.test(target.pathname) &&
       url.includes("/tmdb/")
     )
-      return page(target.href);
+      return page(target.href, redirects + 1);
   }
   if (!r.ok)
     throw Error(
@@ -56,57 +71,108 @@ export async function page(url) {
     throw Error("The site blocked access. Try its CSV export.");
   return html;
 }
-function tags(html) {
-  return findAll(
-    (t) => t.name === "a" || t.name === "title" || t.attribs["data-item-slug"],
-    parseDocument(html).children,
-  );
-}
-export async function discover(value, site) {
-  const url = parseSource(value, site),
-    base = url.replace(/lists\/$/, "");
-  if (/\/(list\/[^/]+|watchlist)\/$/.test(url))
-    return [{ url, name: "Import this list" }];
-  const choices = new Map([[base + "watchlist/", "Watchlist"]]);
-  let warning = "";
-  try {
-    let next = base + "lists/";
-    for (let i = 0; next && i < 10; i++) {
-      const nodes = tags(await page(next));
-      next = null;
-      for (const t of nodes) {
-        const href = t.attribs.href,
-          name = textContent(t).trim();
-        if (!href || !name || !href.startsWith("/")) continue;
-        const link = new URL(href, base).href.split("?")[0];
-        if (
-          link.startsWith(base + "lists/page/") &&
-          t.attribs.class?.includes("next")
-        )
-          next = link;
-        if (
-          base.includes("letterboxd")
-            ? link.startsWith(base + "list/")
-            : link.startsWith("https://www.imdb.com/list/")
-        ) {
-          try {
-            choices.set(parseSource(link), name.slice(0, 120));
-          } catch {}
-        }
+function imdbList(html) {
+  const items = new Map();
+  const script = html.match(
+    /<script[^>]+id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/,
+  )?.[1];
+  const props = script ? JSON.parse(script).props?.pageProps : null;
+  const main = props?.mainColumnData;
+  const list = main?.predefinedList ?? main?.list ?? props?.list ?? main;
+  const results = list?.titleListItemSearch ?? list?.listItems ?? list?.items;
+  if (list?.isPublic === false || list?.visibility === "PRIVATE")
+    throw Error(
+      "This IMDb list is private. Make it public or import the CSV export.",
+    );
+  function add(id, title, year, rating) {
+    if (
+      /^tt\d+$/.test(id) &&
+      typeof title === "string" &&
+      title.trim() &&
+      !items.has(id)
+    )
+      items.set(id, { imdb: id, title: title.trim(), year, rating });
+  }
+  function visit(obj) {
+    if (!obj || typeof obj !== "object") return;
+    if (obj.titleText?.text) {
+      add(
+        obj.id,
+        obj.titleText.text,
+        obj.releaseYear?.year,
+        obj.ratingsSummary?.aggregateRating,
+      );
+      return;
+    }
+    for (const v of Object.values(obj)) visit(v);
+  }
+  visit(results ?? list?.edges);
+  const titleId = (url) =>
+    url?.match(
+      /^(?:https:\/\/www\.imdb\.com)?\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?title\/(tt\d+)(?:\/|\?|$)/i,
+    )?.[1];
+  if (!items.size) {
+    for (const match of html.matchAll(
+      /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
+    )) {
+      let data;
+      try {
+        data = JSON.parse(match[1]);
+      } catch {
+        continue;
+      }
+      for (const entry of data.itemListElement ?? []) {
+        const movie = entry.item ?? entry;
+        add(titleId(movie.url ?? movie["@id"]), movie.name);
       }
     }
-  } catch {
-    warning =
-      "List discovery was blocked. Try the watchlist, a direct list URL or CSV.";
   }
-  return {
-    choices: [...choices].map(([url, name]) => ({ url, name })),
-    warning,
-  };
+  if (!items.size && !results) {
+    const rows = findAll(
+      (t) =>
+        t.name === "li" &&
+        t.attribs.class?.split(" ").includes("ipc-metadata-list-summary-item"),
+      parseDocument(html).children,
+    );
+    for (const row of rows) {
+      const links = findAll(
+        (t) => t.name === "a" && titleId(t.attribs.href),
+        row.children,
+      );
+      for (const link of links)
+        add(
+          titleId(link.attribs.href),
+          textContent(link)
+            .trim()
+            .replace(/^\d+\.\s*/, ""),
+        );
+    }
+  }
+  const count = html.match(/([\d.,]+)\s+(?:titles|Titel)\b/i)?.[1];
+  const total =
+    results?.total ??
+    list?.listItemCount ??
+    Number(count?.replace(/[.,]/g, ""));
+  if (results?.pageInfo?.hasNextPage || total > items.size)
+    throw Error(
+      "Only part of this IMDb list was visible. Import the CSV for the complete list.",
+    );
+  return [...items.values()];
 }
+
 export function readList(html, source) {
-  const nodes = tags(html),
-    items = new Map();
+  const title = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "";
+  const name = textContent(parseDocument(title))
+    .replace(/[\u200e\u200f]/g, "")
+    .split(/ • | - IMDb/)[0]
+    .trim();
+  if (source.startsWith("https://www.imdb.com/"))
+    return { name, items: imdbList(html), next: false };
+  const nodes = findAll(
+    (t) => t.name === "a" || t.attribs["data-item-slug"],
+    parseDocument(html).children,
+  );
+  const items = new Map();
   let next = false;
   for (const t of nodes) {
     const a = t.attribs,
@@ -121,47 +187,10 @@ export function readList(html, source) {
     }
     if (a.class?.includes("next") && /\/page\/\d+/.test(a.href)) next = true;
   }
-  if (source.includes("imdb.com")) {
-    const script = html.match(
-      /<script[^>]+id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/,
-    )?.[1];
-    function visit(obj) {
-      if (!obj || typeof obj !== "object") return;
-      if (/^tt\d+$/.test(obj.id) && obj.titleText?.text)
-        items.set(obj.id, {
-          imdb: obj.id,
-          title: obj.titleText.text,
-          year: obj.releaseYear?.year,
-          rating: obj.ratingsSummary?.aggregateRating,
-        });
-      for (const v of Object.values(obj)) visit(v);
-    }
-    if (script) visit(JSON.parse(script).props?.pageProps?.mainColumnData);
-    if (!items.size)
-      for (const t of nodes) {
-        const id = t.attribs.href?.match(/^\/title\/(tt\d+)/)?.[1],
-          name = textContent(t)
-            .trim()
-            .replace(/^\d+\.\s*/, "");
-        if (id && name && !items.has(id))
-          items.set(id, { imdb: id, title: name });
-      }
-    const total = html.match(/([\d,]+) titles/i)?.[1];
-    if (total && Number(total.replaceAll(",", "")) > items.size)
-      throw Error(
-        "Only part of this IMDb list was visible. Import the CSV for the complete list.",
-      );
-  }
-  const name = textContent(nodes.find((t) => t.name === "title") || [])
-    .replace(/[\u200e\u200f]/g, "")
-    .split(/ • | - IMDb/)[0]
-    .trim();
   return { name, items: [...items.values()], next };
 }
 export async function importUrl(value) {
   const source = parseSource(value);
-  if (!/\/(list\/[^/]+|watchlist)\/$/.test(source))
-    throw Error("Choose a list first.");
   let items = [],
     name;
   for (let i = 1; i <= 20; i++) {
@@ -179,30 +208,23 @@ export async function importUrl(value) {
   }
   throw Error("This list exceeds 20 pages. Import it as CSV.");
 }
-export function csvItems(text) {
-  const rows = Papa.parse(text, {
-    skipEmptyLines: "greedy",
-    delimiter: ",",
-  }).data;
-  const start = rows.findIndex(
-    (r) => r.includes("Title") || r.includes("Name"),
-  );
-  if (start < 0)
-    throw Error("Choose a Letterboxd or IMDb CSV with a Name or Title column.");
-  const head = rows[start];
-  return rows
-    .slice(start + 1)
-    .map((row) => {
-      const get = (k) => row[head.indexOf(k)]?.trim();
-      return {
-        title: get("Name") || get("Title"),
-        year: get("Year"),
-        imdb: get("Const")?.match(/^tt\d+$/)?.[0],
-        rating: Number(get("IMDb Rating")) || undefined,
-        slug: (get("Letterboxd URI") || get("URL"))?.match(
-          /letterboxd.com\/film\/([\w-]+)/,
-        )?.[1],
-      };
-    })
-    .filter((f) => f.title);
+
+export function csvFilms(items) {
+  if (!Array.isArray(items) || !items.length || items.length > 3000)
+    throw Error("Please import between 1 and 3,000 films.");
+  return items.map(({ title, year, imdb, slug, rating }) => {
+    if (typeof title !== "string" || !title.trim())
+      throw Error("Each film needs a title.");
+    return {
+      title: title.trim(),
+      year: typeof year === "string" && /^\d{4}$/.test(year) ? year : undefined,
+      imdb: typeof imdb === "string" && /^tt\d+$/.test(imdb) ? imdb : undefined,
+      slug:
+        typeof slug === "string" && /^[\w-]+$/.test(slug) ? slug : undefined,
+      rating:
+        Number.isFinite(rating) && rating > 0 && rating <= 10
+          ? rating
+          : undefined,
+    };
+  });
 }

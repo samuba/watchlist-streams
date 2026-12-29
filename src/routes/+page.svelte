@@ -98,10 +98,9 @@
   let adding = false;
   let email = $state(""),
     otp = $state(""),
-    site = $state("Letterboxd"),
+    sourceType = $state("URL"),
     value = $state(""),
-    choices = $state([]),
-    csv = $state(""),
+    csv = $state.raw(null),
     filename = $state(""),
     share = $state(true);
   let records = $derived(data.films);
@@ -199,33 +198,30 @@
   function close() {
     dialogOpen = false;
   }
-  function changeSite(next) {
-    site = next;
-    choices = [];
+  function changeSource(next) {
+    sourceType = next;
     message = "";
-    value = "";
-    share = site !== "CSV";
-    csv = "";
+    share = next === "URL";
+    csv = null;
+    filename = "";
   }
   async function readCSV(files) {
-    csv = "";
+    csv = null;
     message = "";
     const file = files[0];
     if (!file) return;
     filename = file.name.replace(/\.csv$/i, "");
     try {
-      csv = await file.text();
-    } catch {
-      message = "Unable to read this file.";
+      const { csvItems } = await import("#lib/csv.js");
+      csv = csvItems(await file.text());
+    } catch (error) {
+      message = error.message || "Unable to read this file.";
     }
   }
   function add() {
     adding = true;
     value = "";
-    csv = "";
-    choices = [];
-    share = true;
-    site = "Letterboxd";
+    changeSource("URL");
     show(data.email ? "Add list" : "Sign in");
   }
   async function post(body, path = "/api/library") {
@@ -301,19 +297,16 @@
         message = "Remaining films will be checked on the next daily refresh.";
     }
   }
-  function save(url) {
+  function save() {
     return run(async () => {
-      const out = await post({ value: url, csv, name: filename, share });
+      const out = await post(
+        sourceType === "CSV"
+          ? { items: csv, name: filename, share }
+          : { value: value.trim(), share },
+      );
       close();
       await choose(out.id);
       void fill(out.id, out.count);
-    });
-  }
-  function find() {
-    return run(async () => {
-      const out = await post({ action: "discover", value, site });
-      choices = out.choices;
-      message = out.warning || "";
     });
   }
   function accountAction(action) {
@@ -810,10 +803,11 @@
       <SegmentedControl
         class="flex gap-2 mb-4"
         aria-label="List source"
-        value={site}
-        onValueChange={changeSite}
+        value={sourceType}
+        disabled={busy}
+        onValueChange={changeSource}
       >
-        {#each ["Letterboxd", "IMDb", "CSV"] as s (s)}<SegmentedControlItem
+        {#each ["URL", "CSV"] as s (s)}<SegmentedControlItem
             class="pill"
             value={s}
           >
@@ -823,10 +817,13 @@
       <form
         onsubmit={(e) => {
           e.preventDefault();
-          site === "CSV" ? save("") : find();
+          save();
         }}
       >
-        {#if site === "CSV"}<p>Choose an exported Letterboxd or IMDb list.</p>
+        {#if sourceType === "CSV"}<p>
+            Choose a Letterboxd or IMDb CSV export. Only the list name and film
+            details are sent to Watchlist Streams.
+          </p>
           <FileInput
             aria-label="CSV file"
             accept=".csv"
@@ -842,40 +839,36 @@
             {/snippet}
           </FileInput>
         {:else}
+          <p>Paste a link to a public Letterboxd or IMDb list or watchlist.</p>
           <Field>
-            <FieldLabel class="sr-only">Profile or list</FieldLabel>
+            <FieldLabel class="sr-only">List URL</FieldLabel>
             <Input
               class="entry"
               required
-              placeholder={site === "IMDb"
-                ? "ur1234567 or public list URL"
-                : "Username or public list URL"}
+              type="url"
+              placeholder="https://…"
+              autocomplete="url"
               bind:value
-              onValueChange={() => (choices = [])}
             />
-          </Field>{/if}
+          </Field>
+        {/if}
         <label class="flex gap-2 text-sm">
           <Checkbox class="share" bind:checked={share}>
             <CheckboxIndicator><Check size={14} /></CheckboxIndicator>
           </Checkbox> Show this list to everyone, including visitors
         </label>
-        {#if choices.length}{#each choices as item (item.url)}<Button
-              class="option"
-              type="button"
-              disabled={busy}
-              data-agent-confirm="Imports this list"
-              onclick={() => save(item.url)}
-            >
-              {item.name}<Plus size={16} />
-            </Button>{/each}
-        {:else}<Button
-            class="primary"
-            type="submit"
-            data-agent-confirm={site === "CSV" ? "Imports this CSV" : undefined}
-            disabled={busy || (site === "CSV" && !csv)}
-          >
-            {busy ? "Working…" : site === "CSV" ? "Import CSV" : "Find lists"}
-          </Button>{/if}
+        <Button
+          class="primary"
+          type="submit"
+          data-agent-confirm="Imports this list"
+          disabled={busy || (sourceType === "CSV" ? !csv : !value.trim())}
+        >
+          {busy
+            ? "Importing…"
+            : sourceType === "CSV"
+              ? "Import CSV"
+              : "Import list"}
+        </Button>
       </form>
     {:else if film && modal === "Film details"}
       <div class="film-summary">
