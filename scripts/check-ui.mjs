@@ -29,6 +29,8 @@ const waitForFilms = async (n) =>
   );
 page.setDefaultTimeout(5000);
 try {
+  const shortCast = films.find((f) => f.title === "Perfect Days");
+  shortCast.cast = shortCast.cast.slice(0, 3);
   localQuery(
     `INSERT INTO lists(id, name, public, items) VALUES ('${listId}', 'Test watchlist', 1, '${JSON.stringify(films).replaceAll("'", "''")}')`,
   );
@@ -116,9 +118,15 @@ try {
     );
   }
   await dune.locator(".movie-trigger").click();
-  const cast = page.getByRole("button", { name: /^Cast/ });
+  const cast = page.locator(".cast-trigger");
+  await page.getByRole("button", { name: "Show more", exact: true }).waitFor();
   assert.equal(await cast.getAttribute("aria-expanded"), "false");
-  await page.locator(".cast + .synopsis").waitFor();
+  await page.locator(".film-summary:has(.synopsis) + .cast").waitFor();
+  assert.equal(await page.locator(".cast h3").innerText(), "Cast");
+  assert.equal(await page.locator(".heading svg, .cast svg").count(), 0);
+  const preview = page.locator(".cast-list > ul li");
+  assert.equal(await preview.first().innerText(), "Timothée Chalamet");
+  assert.equal(await preview.count(), 6);
   const plotLayout = () =>
     page.locator(".film-summary").evaluate((summary) => {
       const poster = summary
@@ -138,13 +146,16 @@ try {
   assert.deepEqual(await plotLayout(), { beside: true, below: true });
   await page.setViewportSize({ width: 375, height: 800 });
   assert.deepEqual(await plotLayout(), { beside: false, below: true });
+  await preview.nth(4).waitFor({ state: "detached" });
+  assert.equal(await preview.count(), 4);
   await page.setViewportSize({ width: 1250, height: 800 });
   await cast.click();
   const actor = page
     .locator(".cast-panel")
-    .getByText("Timothée Chalamet", { exact: true });
+    .getByText(films[0].cast.at(-1), { exact: true });
   await actor.waitFor();
   assert.equal(await cast.getAttribute("aria-expanded"), "true");
+  assert.equal(await cast.innerText(), "Show less");
   await key("Space");
   await actor.waitFor({ state: "hidden" });
   await key("Escape");
@@ -158,6 +169,13 @@ try {
     await page.locator(".movie").filter({ hasText: title }).first().click();
     const details = page.locator(".film-facts");
     assert.equal((await details.innerText()).split(" · ").at(-1), production);
+    if (title === shortCast.title) {
+      assert.deepEqual(
+        await page.locator(".cast li").allTextContents(),
+        shortCast.cast,
+      );
+      assert.equal(await cast.count(), 0);
+    }
     await key("Escape");
     await details.waitFor({ state: "detached" });
   }

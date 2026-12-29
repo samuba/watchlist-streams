@@ -95,6 +95,9 @@
     film = $state(null),
     message = $state(""),
     busy = $state(false);
+  let castWidth = $state(0);
+  let castColumns = $derived(castWidth >= 440 ? 3 : castWidth >= 280 ? 2 : 1);
+  let previewSize = $derived(castColumns * 2);
   let adding = false;
   let email = $state(""),
     otp = $state(""),
@@ -464,7 +467,7 @@
         <Select value={data.selected.id} onValueChange={choose}>
           <SelectTrigger class="heading" aria-label="Watchlist">
             <h1>{data.selected.name}</h1>
-            <ChevronDown size={25} /><span class="count">
+            <span class="count">
               {films.length} films
             </span>
           </SelectTrigger>
@@ -938,23 +941,33 @@
             {@render ratings(film, true)}
           </div>
         </div>
-        {#if film.cast?.length}
-          <Collapsible class="cast">
-            <CollapsibleTrigger class="cast-trigger">
-              Cast <span>{film.cast.length}</span>
-              <ChevronDown size={16} />
-            </CollapsibleTrigger>
-            <CollapsiblePanel class="cast-panel">
-              <ul>
-                {#each film.cast as name (name)}
-                  <li>{name}</li>
-                {/each}
-              </ul>
-            </CollapsiblePanel>
-          </Collapsible>
-        {/if}
         {#if film.overview}<p class="synopsis">{film.overview}</p>{/if}
       </div>
+      {#if film.cast?.length}
+        <section class="cast" style:--columns={castColumns}>
+          <h3 bind:clientWidth={castWidth}>Cast</h3>
+          {#snippet names(people)}
+            <ul>
+              {#each people as name (name)}
+                <li>{name}</li>
+              {/each}
+            </ul>
+          {/snippet}
+          {#if film.cast.length > previewSize}
+            <Collapsible class="cast-list">
+              {@render names(film.cast.slice(0, previewSize))}
+              <CollapsiblePanel class="cast-panel">
+                {@render names(film.cast.slice(previewSize))}
+              </CollapsiblePanel>
+              <CollapsibleTrigger class="cast-trigger">
+                <span>Show more</span><span>Show less</span>
+              </CollapsibleTrigger>
+            </Collapsible>
+          {:else}
+            {@render names(film.cast)}
+          {/if}
+        </section>
+      {/if}
       {#each [["Included with subscription", film.o.stream], ["Free or ad-supported", film.o.free], ["Rent", film.o.rent], ["Buy", film.o.buy]] as group (group[0])}
         {#if group[1].length}<h3>{group[0]}</h3>
           <div class="flex gap-2 flex-wrap">
