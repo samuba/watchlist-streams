@@ -1,3 +1,4 @@
+import { rottenTomatoes } from "./rotten-tomatoes.js";
 import { directorLinks, letterboxdCredits } from "./directors.js";
 import { page } from "./import.js";
 export const key = (f) =>
@@ -82,6 +83,7 @@ export async function lookup(input, env) {
       ]),
     );
   }
+  const ratings = rottenTomatoes(f).catch(() => f.rt);
   if (f.tmdb && !f.lb) await letterboxd("tmdb/" + f.tmdb).catch(() => {});
   if (directors.length) {
     const missing = directors.filter(
@@ -106,5 +108,7 @@ export async function lookup(input, env) {
       f.rating = meta.imdbRating || f.rating;
       f.poster ||= meta.poster;
     } catch {}
+  const rt = await ratings;
+  if (rt) f.rt = rt;
   return f;
 }

@@ -18,6 +18,29 @@ try {
     waitUntil: "networkidle",
     timeout: 60000,
   });
+  await waitForFilms(16);
+  assert.equal(
+    await page
+      .getByRole("radio", { name: "Streaming", exact: true })
+      .isChecked(),
+    true,
+  );
+  const dune = page.locator(".movie").first();
+  const badgeOpacity = () =>
+    dune.locator(".badges").evaluate((el) => getComputedStyle(el).opacity);
+  assert.equal(await badgeOpacity(), "0");
+  await dune.hover();
+  await page.waitForFunction(
+    () => getComputedStyle(document.querySelector(".badges")).opacity === "1",
+  );
+  const critics = dune.getByRole("link", { name: /Rotten Tomatoes critics/ });
+  assert.match(await critics.innerText(), /92%/);
+  assert.equal(
+    await critics.getAttribute("href"),
+    "https://www.rottentomatoes.com/m/dune_part_two",
+  );
+  assert.equal(await dune.locator(".ratings > *").count(), 3);
+  await page.getByRole("radio", { name: "All films" }).click();
   await waitForFilms(18);
   for (const [title, production] of [
     ["Dune: Part Two", "United States"],
@@ -100,17 +123,26 @@ try {
     /^Directed by .+/,
   );
   const links = popup.locator(".ratings a");
-  assert.equal(await links.count(), 2);
+  assert.equal(await links.count(), 4);
   assert.match(
     await links.first().getAttribute("href"),
     /^https:\/\/letterboxd\.com\/film\//,
   );
   assert.match(
-    await links.last().getAttribute("href"),
+    await links.nth(1).getAttribute("href"),
     /^https:\/\/www\.imdb\.com\/title\/tt/,
   );
-  for (const link of await links.all())
+  for (const link of (await links.all()).slice(0, 2))
     assert.match(await link.innerText(), /\d\.\d/);
+  for (const [index, kind] of ["critics", "audience"].entries()) {
+    const link = links.nth(index + 2);
+    assert.equal(await link.getAttribute("title"), "Rotten Tomatoes " + kind);
+    assert.match(await link.innerText(), /\d+%/);
+    assert.match(
+      await link.getAttribute("href"),
+      /^https:\/\/www\.rottentomatoes\.com\/m\//,
+    );
+  }
   assert.ok(await popup.locator(".synopsis").innerText());
   await popup.evaluate(async (el) => {
     await Promise.all(
@@ -142,7 +174,7 @@ try {
   await popup.waitFor({ state: "hidden" });
   assert.ok(
     await page
-      .locator(".movie")
+      .locator(".movie-trigger")
       .first()
       .evaluate((el) => el === document.activeElement),
   );

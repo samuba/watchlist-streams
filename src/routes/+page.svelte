@@ -78,7 +78,7 @@
   import icons from "#lib/icons.json";
   let { data } = $props();
   let query = $state(""),
-    mode = $state("All films"),
+    mode = $state("Streaming"),
     provider = $state("All providers"),
     sort = $state("List order"),
     view = $state("grid");
@@ -222,7 +222,7 @@
   function reset() {
     showUnavailable = false;
     query = "";
-    mode = modes[0];
+    mode = "Streaming";
     provider = "All providers";
     sort = sorts[0];
   }
@@ -403,6 +403,22 @@
     <span class="imdb">IMDb</span>
     {f.rating ? Number(f.rating).toFixed(1) : "–"}
   {/snippet}
+  {#snippet rottenScore(value, label, icon)}
+    <a
+      class="rotten"
+      title={label}
+      href={"https://www.rottentomatoes.com/" +
+        (f.rt?.slug
+          ? "m/" + f.rt.slug
+          : "search?search=" + encodeURIComponent(f.title))}
+      target="_blank"
+      rel="noreferrer"
+    >
+      <span class="sr-only">{label} </span>
+      <span aria-hidden="true">{icon}</span>
+      {value == null ? "–" : value + "%"}
+    </a>
+  {/snippet}
   <div class="ratings">
     {#if linked && f.slug}
       <a
@@ -428,6 +444,12 @@
     {:else}
       <span class="score">{@render imdbScore()}</span>
     {/if}
+    {@render rottenScore(f.rt?.critics, "Rotten Tomatoes critics", "🍅")}
+    {#if linked}{@render rottenScore(
+        f.rt?.audience,
+        "Rotten Tomatoes audience",
+        "🍿",
+      )}{/if}
   </div>
 {/snippet}
 <header>
@@ -580,20 +602,21 @@
     </p>{/if}
   <section class={["movies", { rows }]}>
     {#each results as f (f.i)}
-      <Button
-        class="movie group"
-        aria-label={f.title + " " + (f.year || "")}
-        onclick={() => {
-          film = f;
-          show("Film details");
-        }}
-      >
+      <div class="movie">
+        <Button
+          class="movie-trigger"
+          aria-label={f.title + " " + (f.year || "")}
+          onclick={() => {
+            film = f;
+            show("Film details");
+          }}
+        />
         <div class="poster">
           {#if f.poster}<img
               loading={f.i < 12 ? "eager" : "lazy"}
               src={f.poster}
               alt={f.title}
-              class="art group-hover:scale-[1.035]"
+              class="art"
             />{:else}<Clapperboard size={36} />{/if}
           <div class="badges">
             {#if f.o.included.length}
@@ -627,7 +650,7 @@
             {f.o.included.slice(0, 3).join(" · ") ||
               (f.o.paid.length ? "Rent or buy" : "See details")}
           </span><ChevronRight size={18} />{/if}
-      </Button>
+      </div>
     {:else}<div class="empty">
         {#if saved && !showUnavailable && unavailable && mode === "All films" && provider === "All providers"}
           <p>No matching films are available from your providers.</p>
@@ -635,7 +658,15 @@
             Edit providers
           </Button>
         {:else}<p>No films match your filters.</p>
-          <Button class="primary" onclick={reset}>Clear filters</Button>{/if}
+          <Button
+            class="primary"
+            onclick={() => {
+              reset();
+              mode = "All films";
+            }}
+          >
+            Clear filters
+          </Button>{/if}
       </div>{/each}
   </section>
   <footer>

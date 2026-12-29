@@ -50,6 +50,11 @@
     "productionCountries": ["US"],
     "directorLinks": {
       "Denis Villeneuve": "https://letterboxd.com/director/denis-villeneuve/"
+    },
+    "rt": {
+      "slug": "dune_part_two",
+      "critics": 92,
+      "audience": 95
     }
   },
   {
@@ -97,6 +102,11 @@
     "productionCountries": ["DE", "JP"],
     "directorLinks": {
       "Wim Wenders": "https://letterboxd.com/director/wim-wenders/"
+    },
+    "rt": {
+      "slug": "perfect_days_2023",
+      "critics": 96,
+      "audience": 93
     }
   },
   {
@@ -139,6 +149,11 @@
     "productionCountries": ["GB", "US"],
     "directorLinks": {
       "Christopher Nolan": "https://letterboxd.com/director/christopher-nolan/"
+    },
+    "rt": {
+      "slug": "oppenheimer_2023",
+      "critics": 93,
+      "audience": 91
     }
   },
   {
@@ -187,6 +202,11 @@
     "productionCountries": ["US", "KR"],
     "directorLinks": {
       "Celine Song": "https://letterboxd.com/director/celine-song/"
+    },
+    "rt": {
+      "slug": "past_lives",
+      "critics": 95,
+      "audience": 93
     }
   },
   {
@@ -235,6 +255,11 @@
     "productionCountries": ["US", "DE"],
     "directorLinks": {
       "Wes Anderson": "https://letterboxd.com/director/wes-anderson/"
+    },
+    "rt": {
+      "slug": "the_grand_budapest_hotel",
+      "critics": 92,
+      "audience": 87
     }
   },
   {
@@ -283,6 +308,11 @@
     "productionCountries": ["JP"],
     "directorLinks": {
       "Hayao Miyazaki": "https://letterboxd.com/director/hayao-miyazaki/"
+    },
+    "rt": {
+      "slug": "the_boy_and_the_heron",
+      "critics": 96,
+      "audience": 88
     }
   },
   {
@@ -341,6 +371,11 @@
     "productionCountries": ["KR"],
     "directorLinks": {
       "Bong Joon Ho": "https://letterboxd.com/director/bong-joon-ho/"
+    },
+    "rt": {
+      "slug": "parasite_2019",
+      "critics": 99,
+      "audience": 90
     }
   },
   {
@@ -388,6 +423,11 @@
     "productionCountries": ["IE", "GB", "US"],
     "directorLinks": {
       "Yorgos Lanthimos": "https://letterboxd.com/director/yorgos-lanthimos/"
+    },
+    "rt": {
+      "slug": "poor_things",
+      "critics": 92,
+      "audience": 80
     }
   },
   {
@@ -438,6 +478,11 @@
     "productionCountries": ["GB", "US"],
     "directorLinks": {
       "Christopher Nolan": "https://letterboxd.com/director/christopher-nolan/"
+    },
+    "rt": {
+      "slug": "interstellar_2014",
+      "critics": 73,
+      "audience": 87
     }
   },
   {
@@ -486,6 +531,11 @@
     "productionCountries": ["FR"],
     "directorLinks": {
       "Justine Triet": "https://letterboxd.com/director/justine-triet/"
+    },
+    "rt": {
+      "slug": "anatomy_of_a_fall",
+      "critics": 96,
+      "audience": 91
     }
   },
   {
@@ -531,6 +581,11 @@
       "Kemp Powers": "https://letterboxd.com/director/kemp-powers/",
       "Justin K. Thompson": "https://letterboxd.com/director/justin-k-thompson/",
       "Joaquim Dos Santos": "https://letterboxd.com/director/joaquim-dos-santos/"
+    },
+    "rt": {
+      "slug": "spider_man_across_the_spider_verse",
+      "critics": 95,
+      "audience": 95
     }
   },
   {
@@ -574,6 +629,11 @@
     "productionCountries": ["US"],
     "directorLinks": {
       "Alexander Payne": "https://letterboxd.com/director/alexander-payne/"
+    },
+    "rt": {
+      "slug": "the_holdovers",
+      "critics": 97,
+      "audience": 92
     }
   },
   {
@@ -621,6 +681,11 @@
     "directorLinks": {
       "Daniel Scheinert": "https://letterboxd.com/director/daniel-scheinert/",
       "Daniel Kwan": "https://letterboxd.com/director/daniel-kwan-2/"
+    },
+    "rt": {
+      "slug": "everything_everywhere_all_at_once",
+      "critics": 93,
+      "audience": 79
     }
   },
   {
@@ -671,6 +736,11 @@
     "productionCountries": ["US"],
     "directorLinks": {
       "Matt Reeves": "https://letterboxd.com/director/matt-reeves/"
+    },
+    "rt": {
+      "slug": "the_batman",
+      "critics": 85,
+      "audience": 87
     }
   },
   {
@@ -702,6 +772,11 @@
     "productionCountries": ["GB", "US"],
     "directorLinks": {
       "Charlotte Wells": "https://letterboxd.com/director/charlotte-wells/"
+    },
+    "rt": {
+      "slug": "aftersun",
+      "critics": 96,
+      "audience": 81
     }
   },
   {
@@ -751,6 +826,11 @@
     "productionCountries": ["US"],
     "directorLinks": {
       "Damien Chazelle": "https://letterboxd.com/director/damien-chazelle/"
+    },
+    "rt": {
+      "slug": "la_la_land",
+      "critics": 91,
+      "audience": 82
     }
   },
   {
@@ -795,6 +875,11 @@
     "productionCountries": ["US"],
     "directorLinks": {
       "Damien Chazelle": "https://letterboxd.com/director/damien-chazelle/"
+    },
+    "rt": {
+      "slug": "whiplash_2014",
+      "critics": 94,
+      "audience": 94
     }
   },
   {
@@ -844,6 +929,11 @@
     "productionCountries": ["US"],
     "directorLinks": {
       "Peter Weir": "https://letterboxd.com/director/peter-weir/"
+    },
+    "rt": {
+      "slug": "truman_show",
+      "critics": 94,
+      "audience": 89
     }
   }
 ]
