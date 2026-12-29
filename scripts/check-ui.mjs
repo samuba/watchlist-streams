@@ -73,6 +73,8 @@ try {
   const appleIconUrl = new URL(appleIconHref, origin);
   assert.equal(appleIconUrl.pathname, "/apple-touch-icon.png");
   assert.equal((await page.request.get(appleIconUrl.href)).status(), 200);
+  const swRes = await page.request.get(origin + "/sw.js");
+  assert.equal(swRes.status(), 200);
   assert.equal(await byName("Install app").count(), 0);
   await page.evaluate(() => {
     window.__installCalls = 0;

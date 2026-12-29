@@ -11,6 +11,16 @@
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <script>
+      window.__installPrompt = null;
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        window.__installPrompt = e;
+      });
+      window.addEventListener("appinstalled", function () {
+        window.__installPrompt = null;
+      });
+    </script>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">

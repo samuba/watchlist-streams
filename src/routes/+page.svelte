@@ -216,6 +216,9 @@
   let notesLong = $state(false);
   let installPrompt = $state(null);
   $effect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
     if (
       window.matchMedia("(display-mode: standalone)").matches ||
       ("standalone" in navigator && navigator.standalone)
@@ -223,11 +226,16 @@
       installPrompt = null;
       return;
     }
+    if (window.__installPrompt) {
+      installPrompt = window.__installPrompt;
+    }
     function onBeforeInstallPrompt(event) {
       event.preventDefault();
+      window.__installPrompt = event;
       installPrompt = event;
     }
     function onAppInstalled() {
+      window.__installPrompt = null;
       installPrompt = null;
     }
     window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
@@ -244,6 +252,7 @@
       await prompt.prompt();
       await prompt.userChoice;
     } finally {
+      if (window.__installPrompt === prompt) window.__installPrompt = null;
       if (installPrompt === prompt) installPrompt = null;
     }
   }
