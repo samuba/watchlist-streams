@@ -80,6 +80,7 @@
     offers,
     providerName,
   } from "#lib/shared.js";
+  import { filmList, modes, sorts } from "#lib/film-list.js";
   import { normalizeSearch, searchIndex } from "#lib/search.js";
   import icons from "#lib/icons.json";
   let { data } = $props();
@@ -103,21 +104,12 @@
     csv = $state(""),
     filename = $state(""),
     share = $state(true);
-  const modes = ["All films", "Streaming", "Rent or buy"],
-    sorts = [
-      "List order",
-      "Title A–Z",
-      "Newest first",
-      "IMDb rating",
-      "Letterboxd rating",
-    ];
   let records = $derived(data.films);
   let saved = $derived(data.providers);
   let selectedProviders = $derived(saved ? new Set(saved) : null);
   let draft = $state([]),
     catalogue = $state([]),
     providerQuery = $state(""),
-    showUnavailable = $state(false),
     limit = $state(25),
     catalogueStatus = $state("");
   let choicesForCountry = $derived.by(() => {
@@ -165,7 +157,6 @@
       await post({ action: "providers", country: data.country, providers });
       saved = providers;
       provider = "All providers";
-      showUnavailable = false;
       close();
     });
   }
@@ -187,38 +178,7 @@
   let matchingFilms = $derived(
     searchTerm ? films.filter((f) => f.search.includes(searchTerm)) : films,
   );
-  let unavailable = $derived(
-    matchingFilms.filter((f) => !f.o.primary.length).length,
-  );
-  let results = $derived.by(() => {
-    let items = matchingFilms.filter(
-      (f) =>
-        (!saved || showUnavailable || f.o.primary.length) &&
-        (mode === "All films" ||
-          (mode === "Streaming"
-            ? f.o.included.length
-            : !f.o.included.length && f.o.paid.length)) &&
-        (provider === "All providers" ||
-          (mode === "Streaming"
-            ? f.o.included
-            : mode === "Rent or buy"
-              ? f.o.paid
-              : [...f.o.included, ...f.o.paid]
-          ).includes(provider)),
-    );
-    if (sort === "Title A–Z")
-      items.sort((a, b) => a.title.localeCompare(b.title));
-    else if (sort !== "List order") {
-      const k =
-        sort === "Newest first"
-          ? "year"
-          : sort === "IMDb rating"
-            ? "rating"
-            : "lb";
-      items.sort((a, b) => (Number(b[k]) || 0) - (Number(a[k]) || 0));
-    }
-    return items;
-  });
+  let results = $derived(filmList(matchingFilms, mode, provider, sort));
   function runtimeLabel(minutes) {
     if (!minutes) return "";
     const hours = Math.floor(minutes / 60);
@@ -226,7 +186,6 @@
     return [hours && hours + "h", rest && rest + "m"].filter(Boolean).join(" ");
   }
   function reset() {
-    showUnavailable = false;
     query = "";
     mode = "Streaming";
     provider = "All providers";
@@ -537,17 +496,19 @@
             {m}
           </SegmentedControlItem>{/each}
       </SegmentedControl>
-      <Select bind:value={provider}>
-        <SelectTrigger
-          class={["pill filter", { active: provider !== "All providers" }]}
-          aria-label="Filter by provider"
-        >
-          <SlidersHorizontal size={15} /><span>
-            {provider === "All providers" ? "Providers" : provider}
-          </span><ChevronDown size={14} />
-        </SelectTrigger>
-        {@render options(providers, "start")}
-      </Select>
+      {#if mode !== "All films"}
+        <Select bind:value={provider}>
+          <SelectTrigger
+            class={["pill filter", { active: provider !== "All providers" }]}
+            aria-label="Filter by provider"
+          >
+            <SlidersHorizontal size={15} /><span>
+              {provider === "All providers" ? "Providers" : provider}
+            </span><ChevronDown size={14} />
+          </SelectTrigger>
+          {@render options(providers, "start")}
+        </Select>
+      {/if}
     </div>
     <div class="right-tools flex items-center">
       <Select bind:value={sort}>
@@ -573,21 +534,9 @@
     </div>
   </div>
   {#if saved}
-    <div class="mb-5 flex items-center justify-between flex-wrap gap-2 text-sm">
-      <Button class="text-emerald-300" onclick={editProviders}>
-        {saved.length} selected {saved.length === 1 ? "provider" : "providers"} ·
-        Edit
-      </Button>
-      {#if mode === "All films" && provider === "All providers" && unavailable}
-        <Button
-          class="pill"
-          aria-pressed={showUnavailable}
-          onclick={() => (showUnavailable = !showUnavailable)}
-        >
-          {showUnavailable ? "Hide" : "Show"} unavailable ({unavailable})
-        </Button>
-      {/if}
-    </div>
+    <Button class="mb-5 text-sm text-emerald-300" onclick={editProviders}>
+      {saved.length} selected {saved.length === 1 ? "provider" : "providers"} · Edit
+    </Button>
   {/if}
   {#if progress}
     <Progress
@@ -658,21 +607,16 @@
           </span><ChevronRight size={18} />{/if}
       </div>
     {:else}<div class="empty">
-        {#if saved && !showUnavailable && unavailable && mode === "All films" && provider === "All providers"}
-          <p>No matching films are available from your providers.</p>
-          <Button class="primary" onclick={editProviders}>
-            Edit providers
-          </Button>
-        {:else}<p>No films match your filters.</p>
-          <Button
-            class="primary"
-            onclick={() => {
-              reset();
-              mode = "All films";
-            }}
-          >
-            Clear filters
-          </Button>{/if}
+        <p>No films match your filters.</p>
+        <Button
+          class="primary"
+          onclick={() => {
+            reset();
+            mode = "All films";
+          }}
+        >
+          Clear filters
+        </Button>
       </div>{/each}
   </section>
   <footer>
@@ -923,86 +867,90 @@
           </Button>{/if}
       </form>
     {:else if film && modal === "Film details"}
-      <div class="film-header flex gap-5 items-start mb-5">
-        {#if film.poster}
-          <Dialog>
-            <DialogTrigger
-              class="poster-trigger"
-              aria-label={"Enlarge poster for " + film.title}
-            >
-              <img class="rounded-md" src={film.poster} alt="" />
-            </DialogTrigger>
-            <DialogContent class="poster-viewer">
-              <DialogTitle class="sr-only">{film.title} poster</DialogTitle>
-              <DialogClose
-                class="poster-dismiss"
-                aria-label="Close full-screen poster"
+      <div class="film-summary">
+        <div class="film-header flex gap-5 items-start mb-5">
+          {#if film.poster}
+            <Dialog>
+              <DialogTrigger
+                class="poster-trigger"
+                aria-label={"Enlarge poster for " + film.title}
               >
-                <img
-                  src={film.poster.replace(
-                    "https://image.tmdb.org/t/p/w500/",
-                    "https://image.tmdb.org/t/p/original/",
-                  )}
-                  alt={film.title + " poster"}
-                  onerror={(event) => {
-                    const image = event.currentTarget;
-                    if (image.getAttribute("src") !== film.poster)
-                      image.src = film.poster;
-                  }}
-                />
-                <span><X size={22} /></span>
-              </DialogClose>
-            </DialogContent>
-          </Dialog>
-        {/if}
-        <div class="film-meta">
-          <p class="film-facts">
-            {[
-              film.year,
-              runtimeLabel(film.runtime),
-              film.productionCountries
-                ?.map((code) => countryName.of(code))
-                .join(", "),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-          {#if film.genres?.length}
-            <p class="film-genres">{film.genres.join(", ")}</p>
-          {/if}
-          {#if film.directors?.length}
-            <p class="film-director">
-              Directed by
-              {#each film.directors as name, index (name)}{index ? ", " : ""}<a
-                  href={film.directorLinks?.[name] ??
-                    "https://www.imdb.com/find/?s=nm&q=" +
-                      encodeURIComponent(name)}
-                  target="_blank"
-                  rel="noreferrer"
+                <img class="rounded-md" src={film.poster} alt="" />
+              </DialogTrigger>
+              <DialogContent class="poster-viewer">
+                <DialogTitle class="sr-only">{film.title} poster</DialogTitle>
+                <DialogClose
+                  class="poster-dismiss"
+                  aria-label="Close full-screen poster"
                 >
-                  {name}
-                </a>{/each}
-            </p>
+                  <img
+                    src={film.poster.replace(
+                      "https://image.tmdb.org/t/p/w500/",
+                      "https://image.tmdb.org/t/p/original/",
+                    )}
+                    alt={film.title + " poster"}
+                    onerror={(event) => {
+                      const image = event.currentTarget;
+                      if (image.getAttribute("src") !== film.poster)
+                        image.src = film.poster;
+                    }}
+                  />
+                  <span><X size={22} /></span>
+                </DialogClose>
+              </DialogContent>
+            </Dialog>
           {/if}
-          {@render ratings(film, true)}
+          <div class="film-meta">
+            <p class="film-facts">
+              {[
+                film.year,
+                runtimeLabel(film.runtime),
+                film.productionCountries
+                  ?.map((code) => countryName.of(code))
+                  .join(", "),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            {#if film.genres?.length}
+              <p class="film-genres">{film.genres.join(", ")}</p>
+            {/if}
+            {#if film.directors?.length}
+              <p class="film-director">
+                Directed by
+                {#each film.directors as name, index (name)}{index
+                    ? ", "
+                    : ""}<a
+                    href={film.directorLinks?.[name] ??
+                      "https://www.imdb.com/find/?s=nm&q=" +
+                        encodeURIComponent(name)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {name}
+                  </a>{/each}
+              </p>
+            {/if}
+            {@render ratings(film, true)}
+          </div>
         </div>
+        {#if film.cast?.length}
+          <Collapsible class="cast">
+            <CollapsibleTrigger class="cast-trigger">
+              Cast <span>{film.cast.length}</span>
+              <ChevronDown size={16} />
+            </CollapsibleTrigger>
+            <CollapsiblePanel class="cast-panel">
+              <ul>
+                {#each film.cast as name (name)}
+                  <li>{name}</li>
+                {/each}
+              </ul>
+            </CollapsiblePanel>
+          </Collapsible>
+        {/if}
+        {#if film.overview}<p class="synopsis">{film.overview}</p>{/if}
       </div>
-      {#if film.overview}<p class="synopsis">{film.overview}</p>{/if}
-      {#if film.cast?.length}
-        <Collapsible class="cast">
-          <CollapsibleTrigger class="cast-trigger">
-            Cast <span>{film.cast.length}</span>
-            <ChevronDown size={16} />
-          </CollapsibleTrigger>
-          <CollapsiblePanel class="cast-panel">
-            <ul>
-              {#each film.cast as name (name)}
-                <li>{name}</li>
-              {/each}
-            </ul>
-          </CollapsiblePanel>
-        </Collapsible>
-      {/if}
       {#each [["Included with subscription", film.o.stream], ["Free or ad-supported", film.o.free], ["Rent", film.o.rent], ["Buy", film.o.buy]] as group (group[0])}
         {#if group[1].length}<h3>{group[0]}</h3>
           <div class="flex gap-2 flex-wrap">

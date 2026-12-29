@@ -91,9 +91,11 @@ header .wrap {
 }
 .search input {
   width: 100%;
-  outline: none;
   color: white;
   font-weight: 400;
+}
+.search input:focus-visible {
+  outline: none;
 }
 .search:focus-within {
   border-color: var(--mint);
@@ -559,9 +561,26 @@ footer a {
   width: min(525px, 92vw);
 }
 @media (width > 520px) {
+  .film-summary {
+    display: flow-root;
+  }
+  .film-header {
+    display: contents;
+  }
   .poster-trigger {
+    float: left;
     width: clamp(110px, 24vw, 140px);
-    flex-shrink: 0;
+    margin-right: 18px;
+  }
+  .film-meta {
+    margin-bottom: 10px;
+  }
+  .film-summary .cast {
+    display: flow-root;
+    margin-bottom: 10px;
+  }
+  .film-summary .cast-trigger {
+    padding-block: 8px;
   }
 }
 .poster-trigger {
@@ -673,7 +692,7 @@ footer a {
   }
 }
 .cast {
-  margin-top: 16px;
+  margin-bottom: 16px;
   border-block: 1px solid var(--line);
 }
 .cast-trigger {

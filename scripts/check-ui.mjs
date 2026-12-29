@@ -25,6 +25,10 @@ try {
       .isChecked(),
     true,
   );
+  assert.deepEqual(
+    await page.locator(".toolbar .pill[role=radio]").allInnerTexts(),
+    ["Streaming", "Rent or buy", "All films"],
+  );
   const dune = page.locator(".movie").first();
   const badgeOpacity = () =>
     dune.locator(".badges").evaluate((el) => getComputedStyle(el).opacity);
@@ -43,6 +47,17 @@ try {
   await page.getByRole("radio", { name: "All films" }).click();
   await waitForFilms(18);
   const search = page.getByLabel("Search films");
+  await search.focus();
+  assert.equal(
+    await search.evaluate((el) => getComputedStyle(el).outlineStyle),
+    "none",
+  );
+  assert.equal(
+    await page
+      .locator(".search")
+      .evaluate((el) => getComputedStyle(el).borderTopColor),
+    "rgb(141, 245, 199)",
+  );
   for (const [term, title] of [
     ["기생충", "Parasite"],
     ["Parasitos", "Parasite"],
@@ -59,6 +74,27 @@ try {
   await dune.locator(".movie-trigger").click();
   const cast = page.getByRole("button", { name: /^Cast/ });
   assert.equal(await cast.getAttribute("aria-expanded"), "false");
+  await page.locator(".cast + .synopsis").waitFor();
+  const plotLayout = () =>
+    page.locator(".film-summary").evaluate((summary) => {
+      const poster = summary
+        .querySelector(".poster-trigger")
+        .getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(summary.querySelector(".synopsis"));
+      const lines = [...range.getClientRects()];
+      return {
+        beside: lines[0].left >= poster.right && lines[0].top < poster.bottom,
+        below: lines.some(
+          (line) =>
+            line.top >= poster.bottom && Math.abs(line.left - poster.left) < 1,
+        ),
+      };
+    });
+  assert.deepEqual(await plotLayout(), { beside: true, below: true });
+  await page.setViewportSize({ width: 375, height: 800 });
+  assert.deepEqual(await plotLayout(), { beside: false, below: true });
+  await page.setViewportSize({ width: 1250, height: 800 });
   await cast.click();
   const actor = page
     .locator(".cast-panel")
@@ -96,6 +132,7 @@ try {
   );
   await key("Escape");
   await credits.first().waitFor({ state: "detached" });
+  await page.getByRole("radio", { name: "Streaming", exact: true }).click();
   const entries = await page.evaluate(async () => {
     const { agent } = await import("/src/lib/ui-test-bridge.js");
     return agent
@@ -118,6 +155,7 @@ try {
       entries.some((e) => e.label === label),
       label,
     );
+  await page.getByRole("radio", { name: "All films" }).click();
   const result = await page.evaluate(async () => {
     const { agent } = await import("/src/lib/ui-test-bridge.js");
     return agent.act({
@@ -136,11 +174,29 @@ try {
   await page.getByLabel("Grid view").first().click();
   await page.locator(".movies:not(.rows)").waitFor();
   await page.locator(".sort").click();
+  await page.getByRole("listbox").waitFor();
   await key("End");
   await key("Enter");
-  await page.locator(".sort").getByText("Letterboxd rating").waitFor();
+  await page.locator(".sort").getByText("Rotten Tomatoes audience").waitFor();
+  const firstTitle = page.locator(".movie strong").first();
+  assert.equal(await firstTitle.innerText(), "Dune: Part Two");
+  for (const [option, title] of [
+    ["Rotten Tomatoes critics", "Parasite"],
+    ["Oldest first", "The Truman Show"],
+    ["Newest first", "Dune: Part Two"],
+  ]) {
+    await page.locator(".sort").click();
+    await page.getByRole("option", { name: option, exact: true }).click();
+    assert.equal(await firstTitle.innerText(), title);
+  }
+  await page.getByRole("radio", { name: "Streaming", exact: true }).click();
   await page.locator(".filter").click();
   await page.getByRole("option", { name: "Netflix", exact: true }).click();
+  await page.locator(".filter").getByText("Netflix").waitFor();
+  await page.getByRole("radio", { name: "All films" }).click();
+  await waitForFilms(18);
+  assert.equal(await page.locator(".filter").count(), 0);
+  await page.getByRole("radio", { name: "Streaming", exact: true }).click();
   await page.locator(".filter").getByText("Netflix").waitFor();
   await page.locator(".movie").first().click();
   const popup = page.getByRole("dialog");
