@@ -20,7 +20,7 @@ const { ids } = await call({});
 let failures = 0;
 for (const id of ids) {
   try {
-    for (let offset = 0; ; offset += 5) {
+    for (let offset = 0; ; offset++) {
       const result = await call({ id, offset });
       failures += result.failed + Number(result.warning);
       if (!result.live) throw Error("TMDB is not configured");

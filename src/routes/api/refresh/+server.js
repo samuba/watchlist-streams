@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { json, error } from "@sveltejs/kit";
-import { saved, updateFilms } from "#lib/server/films.js";
+import { readPage, updateFilms } from "#lib/server/films.js";
 import { importUrl } from "#lib/server/import.js";
 export async function POST({ request }) {
   const db = env.DB;
@@ -42,12 +42,17 @@ export async function POST({ request }) {
       }
     }
   }
-  const items = await saved(db, id);
-  const failed = await updateFilms(db, items.slice(offset, offset + 5), env);
+  const owner = await db
+    .prepare("select owner from lists where id=?")
+    .bind(id)
+    .first();
+  const items = await readPage(db, id, offset, 2, owner?.owner);
+  if (!items) error(404, "List not found");
+  const failed = await updateFilms(db, items.slice(0, 1), env);
   return json({
     failed,
     warning,
-    more: offset + 5 < items.length,
+    more: items.length > 1,
     live: !!env.TMDB_TOKEN,
   });
 }

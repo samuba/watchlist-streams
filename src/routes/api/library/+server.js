@@ -3,7 +3,7 @@ import { error, json } from "@sveltejs/kit";
 import { identity } from "#lib/server/auth.js";
 import { countries } from "#lib/shared.js";
 import { discover, csvItems, importUrl } from "#lib/server/import.js";
-import { updateFilms, hydrate } from "#lib/server/films.js";
+import { updateFilms, hydrate, readPage } from "#lib/server/films.js";
 export async function POST(event) {
   const { request, cookies, url } = event;
   if (request.headers.get("origin") !== url.origin) error(403, "Forbidden");
@@ -33,18 +33,19 @@ export async function POST(event) {
     return json({});
   }
   if (b.action === "fill") {
-    const list = await db
-      .prepare("select items from lists where id=? and owner=?")
-      .bind(b.id, user.id)
-      .first();
-    if (!list || !Number.isInteger(b.offset) || b.offset < 0)
+    if (
+      !Number.isInteger(b.offset) ||
+      b.offset < 0 ||
+      b.offset >= 3000 ||
+      !countries.includes(b.country)
+    )
       error(400, "Invalid request");
-    const items = JSON.parse(list.items);
-    const pending = (
-      await hydrate(db, items.slice(b.offset, b.offset + 5), "DE")
-    ).filter((f) => !f.updated);
-    await updateFilms(db, pending, env);
-    return json({ more: b.offset + 5 < items.length });
+    const items = await readPage(db, b.id, b.offset, 1, user.id);
+    if (!items?.length) error(404, "List not found");
+    const [existing] = await hydrate(db, items, b.country);
+    if (existing.updated) return json(existing);
+    await updateFilms(db, items, env);
+    return json((await hydrate(db, items, b.country))[0]);
   }
   if (
     (
@@ -88,6 +89,5 @@ export async function POST(event) {
       Date.now(),
     )
     .run();
-  await updateFilms(db, list.items.slice(0, 4), env);
   return json({ id, count: list.items.length });
 }

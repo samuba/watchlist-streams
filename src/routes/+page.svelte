@@ -99,8 +99,9 @@
       "IMDb rating",
       "Letterboxd rating",
     ];
+  let records = $derived(data.films);
   let films = $derived(
-    data.films.map((f, i) => ({ ...f, i, o: offers(f, data.country) })),
+    records.map((f, i) => ({ ...f, i, o: offers(f, data.country) })),
   );
   let providers = $derived([
     "All providers",
@@ -239,16 +240,24 @@
   }
   let progress = $state(null);
   async function fill(id, count) {
+    const country = data.country;
+    let incomplete = false;
     try {
-      for (let offset = 4; offset < count; offset += 5) {
+      for (let offset = 0; offset < count; offset++) {
+        if (data.selected.id !== id || data.country !== country) break;
+        if (records[offset]?.updated) continue;
         progress = { offset, count };
-        await post({ action: "fill", id, offset });
-        if (data.selected.id === id) await refreshAll();
+        const item = await post({ action: "fill", id, offset, country });
+        if (data.selected.id !== id || data.country !== country) break;
+        if (item.updated) records = records.with(offset, item);
+        else incomplete = true;
       }
     } catch {
-      message = "Remaining films will be checked on the next daily refresh.";
+      incomplete = true;
     } finally {
       progress = null;
+      if (incomplete)
+        message = "Remaining films will be checked on the next daily refresh.";
     }
   }
   function save(url) {

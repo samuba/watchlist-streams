@@ -22,7 +22,7 @@ Run `npm run dev`. Use `npm test`, `npm run check` and `npm run build` for verif
 
 The SvelteKit Cloudflare adapter builds the Worker and assets. The D1 binding and Worker name are in [wrangler.jsonc](wrangler.jsonc). The existing production database already has the initial schema. On a new database apply the migrations once. Configure Worker secrets with `npx wrangler secret put NAME` for the five production values above, excluding LOCAL_MAIL. Deploy with `npm run deploy` using an authenticated Wrangler session. For another hostname, update the Better Auth base URL and refresh script URL too.
 
-[GitHub Actions](.github/workflows/refresh.yml) runs daily at 04:23 UTC and supports manual dispatch. Set the repository Actions secret SYNC_SECRET to the same value as the Worker secret. The job requests source refreshes and five-film batches from the authenticated endpoint. A failed source fetch keeps the saved list. Check the Actions log for reported failures.
+[GitHub Actions](.github/workflows/refresh.yml) runs daily at 04:23 UTC and supports manual dispatch. Set the repository Actions secret SYNC_SECRET to the same value as the Worker secret. The job requests source refreshes and individual film updates from the authenticated endpoint. A failed source fetch keeps the saved list. Check the Actions log for reported failures.
 
 For personal, noncommercial use. This product uses the TMDB API but is not endorsed or certified by TMDB. Posters and provider trademarks belong to their owners. The starter selection uses posters from MetaHub and provider icons from TMDB.
 
