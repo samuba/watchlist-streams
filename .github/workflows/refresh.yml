@@ -22,4 +22,4 @@ jobs:
       - run: node scripts/refresh.mjs
         env:
           SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
-          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}

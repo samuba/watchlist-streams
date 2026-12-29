@@ -41,7 +41,11 @@ export async function callRefresh(body, options = {}) {
 }
 
 export async function runRefresh(options = {}) {
-  const token = (options.token ?? process.env.TMDB_TOKEN)?.trim();
+  const token = (
+    options.token ??
+    process.env.TMDB_API_KEY ??
+    process.env.TMDB_TOKEN
+  )?.trim();
   if (!token) throw Error("TMDB is not configured");
   const call = (body) => callRefresh(body, options);
   const lookupFilm = options.lookup ?? lookup;

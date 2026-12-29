@@ -176,3 +176,56 @@ test("refresh reports the last Worker status after retries", async () => {
   );
   assert.equal(attempts, 3);
 });
+
+test("refresh reads TMDB_API_KEY from the environment", async () => {
+  const previousKey = process.env.TMDB_API_KEY;
+  const previousToken = process.env.TMDB_TOKEN;
+  process.env.TMDB_API_KEY = "github-api-key";
+  delete process.env.TMDB_TOKEN;
+  const seen = [];
+  const server = await listen(async (req, res) => {
+    const body = JSON.parse(
+      await new Promise((resolve) => {
+        let data = "";
+        req.on("data", (chunk) => (data += chunk));
+        req.on("end", () => resolve(data));
+      }),
+    );
+    res.setHeader("content-type", "application/json");
+    if (!body.id && body.action !== "film") {
+      res.end(JSON.stringify({ ids: ["snapshot"] }));
+      return;
+    }
+    if (body.action === "film") {
+      res.end(JSON.stringify({ saved: true }));
+      return;
+    }
+    res.end(
+      JSON.stringify({
+        source: null,
+        count: 1,
+        item: { title: "Dune: Part Two", tmdb: 693134 },
+        more: false,
+      }),
+    );
+  });
+  try {
+    const result = await runRefresh({
+      url: server.url,
+      secret: "secret",
+      wait: async () => {},
+      lookup: async (item, env) => {
+        seen.push(env.TMDB_TOKEN);
+        return { ...item, tmdb: item.tmdb, regions: {} };
+      },
+    });
+    assert.equal(result.failures, 0);
+    assert.deepEqual(seen, ["github-api-key"]);
+  } finally {
+    if (previousKey === undefined) delete process.env.TMDB_API_KEY;
+    else process.env.TMDB_API_KEY = previousKey;
+    if (previousToken === undefined) delete process.env.TMDB_TOKEN;
+    else process.env.TMDB_TOKEN = previousToken;
+    await server.close();
+  }
+});
