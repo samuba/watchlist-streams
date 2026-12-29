@@ -282,7 +282,35 @@ try {
       };
     });
   assert.deepEqual(await plotLayout(), { beside: true, below: true });
+  await page.locator(".popup").evaluate(async (el) => {
+    await Promise.all(
+      el.getAnimations().map((animation) => animation.finished),
+    );
+  });
+  const desktopDialogPoster = await page
+    .locator(".poster-trigger")
+    .boundingBox();
+  assert.ok(
+    desktopDialogPoster.width >= 110 && desktopDialogPoster.width <= 140,
+    `Desktop dialog poster width: ${desktopDialogPoster.width}`,
+  );
+  assert.ok(
+    Math.abs(desktopDialogPoster.height - desktopDialogPoster.width * 1.5) < 1,
+  );
   await page.setViewportSize({ width: 375, height: 800 });
+  const mobileDialogPoster = await page
+    .locator(".poster-trigger")
+    .boundingBox();
+  assert.ok(
+    mobileDialogPoster.width >= 136 && mobileDialogPoster.width <= 140,
+    `Mobile dialog poster width: ${mobileDialogPoster.width}`,
+  );
+  assert.ok(
+    Math.abs(mobileDialogPoster.height - mobileDialogPoster.width * 1.5) < 1,
+  );
+  const mobileMeta = await page.locator(".film-meta").boundingBox();
+  assert.ok(Math.abs(mobileMeta.y - mobileDialogPoster.y) < 1);
+  assert.ok(mobileMeta.x >= mobileDialogPoster.x + mobileDialogPoster.width);
   assert.deepEqual(await plotLayout(), { beside: false, below: true });
   await preview.nth(4).waitFor({ state: "detached" });
   assert.equal(await preview.count(), 4);
