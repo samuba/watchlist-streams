@@ -19,6 +19,22 @@ try {
     timeout: 60000,
   });
   await waitForFilms(16);
+  for (const [width, columns] of [
+    [375, 2],
+    [720, 3],
+    [1024, 4],
+    [1920, 4],
+    [1250, 4],
+  ]) {
+    await page.setViewportSize({ width, height: 800 });
+    const firstRow = await page
+      .locator(".movie")
+      .evaluateAll(
+        (cards) =>
+          cards.filter((card) => card.offsetTop === cards[0].offsetTop).length,
+      );
+    assert.equal(firstRow, columns, `Poster columns at ${width}px`);
+  }
   assert.equal(
     await page
       .getByRole("radio", { name: "Streaming", exact: true })

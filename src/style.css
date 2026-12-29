@@ -203,7 +203,7 @@ h1 {
 }
 .movies {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 33px 21px;
 }
 .movie {
@@ -783,14 +783,8 @@ input {
 .empty p {
   white-space: nowrap;
 }
-@media (max-width: 1180px) {
-  .movies:not(.rows) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
 @media (max-width: 960px) {
   .movies:not(.rows) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 25px 16px;
   }
   .wide,
