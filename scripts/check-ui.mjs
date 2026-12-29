@@ -69,10 +69,23 @@ try {
   const popup = page.getByRole("dialog");
   await popup.waitFor();
   assert.match(await popup.locator(".film-facts").innerText(), /\d+h/);
+  assert.ok(await popup.locator(".film-genres").innerText());
   assert.match(
-    await popup.locator(".film-genres").innerText(),
-    /.+ · Dir\.\s+.+/,
+    await popup.locator(".film-director").innerText(),
+    /^Directed by .+/,
   );
+  const links = popup.locator(".film-meta a");
+  assert.equal(await links.count(), 2);
+  assert.match(
+    await links.first().getAttribute("href"),
+    /^https:\/\/letterboxd\.com\/film\//,
+  );
+  assert.match(
+    await links.last().getAttribute("href"),
+    /^https:\/\/www\.imdb\.com\/title\/tt/,
+  );
+  for (const link of await links.all())
+    assert.match(await link.innerText(), /\d\.\d/);
   assert.ok(await popup.locator(".synopsis").innerText());
   await popup.evaluate(async (el) => {
     await Promise.all(
@@ -81,6 +94,8 @@ try {
   });
   const trigger = page.getByRole("button", { name: /Enlarge poster/ });
   const viewer = page.locator(".poster-viewer");
+  const metadata = await popup.locator(".film-meta").boundingBox();
+  assert.ok(Math.abs(metadata.y - (await trigger.boundingBox()).y) < 1);
   await trigger.click();
   const poster = viewer.locator("img");
   await poster.waitFor();

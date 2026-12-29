@@ -309,13 +309,40 @@
     />
   {:else}<span class="provider generic" title={n}>{n.slice(0, 2)}</span>{/if}
 {/snippet}
-{#snippet ratings(f)}
+{#snippet ratings(f, linked = false)}
+  {#snippet letterboxdScore()}
+    <span class="dots" title="Letterboxd"><i></i><i></i><i></i></span>
+    {f.lb ? Number(f.lb).toFixed(1) : "–"}
+  {/snippet}
+  {#snippet imdbScore()}
+    <span class="imdb">IMDb</span>
+    {f.rating ? Number(f.rating).toFixed(1) : "–"}
+  {/snippet}
   <div class="ratings">
-    <span class="dots" title="Letterboxd"><i></i><i></i><i></i></span>{f.lb
-      ? Number(f.lb).toFixed(1)
-      : "–"}<span class="imdb">IMDb</span>{f.rating
-      ? Number(f.rating).toFixed(1)
-      : "–"}
+    {#if linked && f.slug}
+      <a
+        href={"https://letterboxd.com/film/" + f.slug + "/"}
+        target="_blank"
+        rel="noreferrer"
+      >
+        <span class="sr-only">
+          Letterboxd rating
+        </span>{@render letterboxdScore()}
+      </a>
+    {:else}
+      <span class="score">{@render letterboxdScore()}</span>
+    {/if}
+    {#if linked && f.imdb}
+      <a
+        href={"https://www.imdb.com/title/" + f.imdb + "/"}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {@render imdbScore()}
+      </a>
+    {:else}
+      <span class="score">{@render imdbScore()}</span>
+    {/if}
   </div>
 {/snippet}
 <header>
@@ -686,7 +713,7 @@
           </Button>{/if}
       </form>
     {:else if film && modal === "Film details"}
-      <div class="film-header flex gap-5 items-center mb-5">
+      <div class="film-header flex gap-5 items-start mb-5">
         {#if film.poster}
           <Dialog>
             <DialogTrigger
@@ -718,7 +745,7 @@
             </DialogContent>
           </Dialog>
         {/if}
-        <div>
+        <div class="film-meta">
           <p class="film-facts">
             {[
               film.year,
@@ -728,28 +755,15 @@
               .filter(Boolean)
               .join(" · ")}
           </p>
-          {#if film.genres?.length || film.directors?.length}
-            <p class="film-genres">
-              {film.genres?.join(", ") ?? ""}
-              {#if film.directors?.length}
-                {film.genres?.length ? " · " : ""}<span>
-                  Dir.&nbsp;{film.directors.join(", ")}
-                </span>
-              {/if}
+          {#if film.genres?.length}
+            <p class="film-genres">{film.genres.join(", ")}</p>
+          {/if}
+          {#if film.directors?.length}
+            <p class="film-director">
+              Directed by <strong>{film.directors.join(", ")}</strong>
             </p>
           {/if}
-          {@render ratings(film)}
-          <div class="flex gap-3 mt-4 text-sm text-emerald-300">
-            {#if film.slug}<a
-                href={"https://letterboxd.com/film/" + film.slug + "/"}
-              >
-                Letterboxd ↗
-              </a>{/if}{#if film.imdb}<a
-                href={"https://www.imdb.com/title/" + film.imdb + "/"}
-              >
-                IMDb ↗
-              </a>{/if}
-          </div>
+          {@render ratings(film, true)}
         </div>
       </div>
       {#if film.overview}<p class="synopsis">{film.overview}</p>{/if}
