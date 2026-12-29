@@ -209,7 +209,16 @@
           <p class="account-sub">Enter the six-digit code sent to {email}.</p>
           <Field>
             <FieldLabel class="sr-only">Code</FieldLabel>
-            <OTPInput maxLength={6} required pattern="digits" bind:value={otp}>
+            <OTPInput
+              maxLength={6}
+              required
+              pattern="digits"
+              bind:value={otp}
+              onValueCommit={(code) => {
+                otp = code;
+                signin();
+              }}
+            >
               <OTPInputGroup class="flex gap-2">
                 {#each [0, 1, 2, 3, 4, 5] as index (index)}
                   <OTPInputSlot {index} class="digit" />

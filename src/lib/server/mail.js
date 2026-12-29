@@ -13,9 +13,18 @@ export async function sendCode(env, email, otp, request = fetch) {
         to: [email],
         subject: "Your Watchlist Streams sign-in code",
         text:
-          "Enter " +
+          "Your Watchlist Streams sign-in code:\n\n" +
           otp +
-          " to sign in to Watchlist Streams. This code expires in 10 minutes. If you did not request this, ignore this email.",
+          "\n\nThis code expires in 10 minutes. If you did not request this, ignore this email.",
+        html:
+          "<p>Your Watchlist Streams sign-in code:</p>" +
+          '<p style="font-size:32px;font-weight:700;letter-spacing:0.12em;margin:20px 0;line-height:1.2;">' +
+          String(otp)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;") +
+          "</p>" +
+          "<p>This code expires in 10 minutes. If you did not request this, ignore this email.</p>",
       }),
     });
   } catch {

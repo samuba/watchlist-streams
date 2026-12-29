@@ -388,6 +388,11 @@ try {
     assert.equal(await firstTitle.innerText(), title);
   }
   await page.getByRole("radio", { name: "Streaming", exact: true }).click();
+  assert.equal(
+    await page.locator(".filter-saved").count(),
+    0,
+    "selected providers summary stays off the page until the filter opens",
+  );
   await page.locator(".filter").click();
   await page.getByRole("option", { name: "Netflix", exact: true }).click();
   await page.locator(".filter").getByText("Netflix").waitFor();
@@ -480,11 +485,6 @@ try {
   await byName("Add list").click();
   await page.getByLabel("Email", { exact: true }).fill("test@example.com");
   await byName("Send code").click();
-  await page.locator('[autocomplete="one-time-code"]').fill("123456");
-  assert.equal(
-    (await page.locator(".digit").allTextContents()).join(""),
-    "123456",
-  );
   await page.route(
     "**/__data.json?*",
     async (route) => {
@@ -492,6 +492,9 @@ try {
       const json = await response.json();
       const data = json.nodes.at(-1).data;
       data[0].email = data.push("test@example.com") - 1;
+      const netflixIdx = data.push("Netflix") - 1;
+      const mubiIdx = data.push("MUBI") - 1;
+      data[0].providers = data.push([netflixIdx, mubiIdx]) - 1;
       const selectedIdx = data[0].selected;
       if (typeof selectedIdx === "number" && data[selectedIdx]) {
         data[selectedIdx].mine = data.push(1) - 1;
@@ -500,7 +503,13 @@ try {
     },
     { times: 2 },
   );
-  await popup.getByRole("button", { name: "Sign in", exact: true }).click();
+  const codeField = page.locator('[autocomplete="one-time-code"]');
+  await codeField.fill("12345");
+  assert.equal(
+    (await page.locator(".digit").allTextContents()).join(""),
+    "12345",
+  );
+  await codeField.press("6");
   await popup.getByRole("radio", { name: "URL" }).waitFor();
   assert.deepEqual(await popup.getByRole("radio").allInnerTexts(), [
     "URL",
@@ -541,6 +550,13 @@ try {
   await page.setViewportSize({ width: 1250, height: 800 });
   const manageBtn = page.locator(".list-meta .manage");
   await manageBtn.waitFor();
+  assert.equal(await page.locator(".filter-saved").isVisible(), false);
+  await page.locator(".filter").click();
+  await page.locator(".filter-saved").getByText("2 selected providers").waitFor();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByRole("dialog").getByText("Streaming providers").waitFor();
+  await key("Escape");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
   const ownedCountBox = await page.locator(".list-meta .count").boundingBox();
   const manageBox = await manageBtn.boundingBox();
   assert.ok(Math.abs(ownedCountBox.y - manageBox.y) < 10);
@@ -715,7 +731,6 @@ try {
   await page.getByLabel("Email", { exact: true }).fill("newuser@example.com");
   await byName("Send code").click();
   await page.locator('[autocomplete="one-time-code"]').fill("654321");
-  await popup.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForURL("**/onboarding");
   await page
     .getByRole("heading", { name: "Set up your watchlist", exact: true })

@@ -253,6 +253,23 @@ h1 {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.filter-saved {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid #36373d;
+  font-size: 13px;
+  color: var(--mint);
+}
+.filter-edit {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 13px;
+}
 .sort {
   font-size: 13px;
 }

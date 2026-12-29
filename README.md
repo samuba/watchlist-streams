@@ -6,7 +6,7 @@ Search a list by title, international release title, director or cast member. Se
 
 ## Provider preferences
 
-Under **Account → Streaming providers**, select the services to include across all lists and countries. Amazon Prime Video covers the subscription. Amazon Video covers rentals and purchases. **All films** includes every title, even when no offers match or availability is unchecked. Search and sorting still apply. The provider filter resumes when you return to **Streaming** or **Rent or buy**. Clear the selection and save to restore all providers.
+Under **Account → Streaming providers**, select the services to include across all lists and countries. On a list, open the **Providers** filter to see how many services are selected and to edit that selection. Amazon Prime Video covers the subscription. Amazon Video covers rentals and purchases. **All films** includes every title, even when no offers match or availability is unchecked. Search and sorting still apply. The provider filter resumes when you return to **Streaming** or **Rent or buy**. Clear the selection and save to restore all providers.
 
 ## Imports
 

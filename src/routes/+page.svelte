@@ -99,6 +99,7 @@
   let saved = $derived(data.providers);
   let selectedProviders = $derived(saved ? new Set(saved) : null);
   let providersOpen = $state(false);
+  let providerFilterOpen = $state(false);
   let extraProviders = $derived(
     records.flatMap((f) => {
       const o = offers(f, data.country);
@@ -618,7 +619,7 @@
             </SegmentedControlItem>{/each}
         </SegmentedControl>
         {#if mode !== "All films"}
-          <Select bind:value={provider}>
+          <Select bind:value={provider} bind:open={providerFilterOpen}>
             <SelectTrigger
               class={["pill filter", { active: provider !== "All providers" }]}
               aria-label="Filter by provider"
@@ -627,7 +628,37 @@
                 {provider === "All providers" ? "Providers" : provider}
               </span><ChevronDown size={14} />
             </SelectTrigger>
-            {@render options(providers, "start")}
+            <SelectContent
+              class="menu"
+              align="start"
+              sideOffset={9}
+              collisionPadding={10}
+            >
+              {#if saved}
+                <div class="filter-saved">
+                  <span>
+                    {saved.length} selected
+                    {saved.length === 1 ? "provider" : "providers"}
+                  </span>
+                  <Button
+                    class="filter-edit"
+                    onclick={() => {
+                      providerFilterOpen = false;
+                      providersOpen = true;
+                    }}
+                  >
+                    Edit
+                  </Button>
+                </div>
+              {/if}
+              {#each providers as item (item)}
+                <SelectItem class="option" value={item} label={item}>
+                  <span>{item}</span><SelectItemIndicator>
+                    <Check size={16} />
+                  </SelectItemIndicator>
+                </SelectItem>
+              {/each}
+            </SelectContent>
           </Select>
         {/if}
       </div>
@@ -654,15 +685,6 @@
         </SegmentedControl>
       </div>
     </div>
-    {#if saved}
-      <Button
-        class="mb-5 text-sm text-emerald-300"
-        onclick={() => (providersOpen = true)}
-      >
-        {saved.length} selected {saved.length === 1 ? "provider" : "providers"} ·
-        Edit
-      </Button>
-    {/if}
     {#if backgroundImport?.active}
       <Progress
         class="mb-4 text-sm text-emerald-300"
@@ -824,7 +846,16 @@
         {:else}<p>Enter the six-digit code sent to {email}.</p>
           <Field>
             <FieldLabel class="sr-only">Code</FieldLabel>
-            <OTPInput maxLength={6} required pattern="digits" bind:value={otp}>
+            <OTPInput
+              maxLength={6}
+              required
+              pattern="digits"
+              bind:value={otp}
+              onValueCommit={(code) => {
+                otp = code;
+                signin();
+              }}
+            >
               <OTPInputGroup class="flex gap-2">
                 {#each [0, 1, 2, 3, 4, 5] as index (index)}<OTPInputSlot
                     {index}
