@@ -419,7 +419,12 @@ try {
   await page.locator(".movies:not(.rows)").waitFor();
   await page.locator(".sort").click();
   await page.getByRole("listbox").waitFor();
+  await page.locator('[role="option"][data-highlighted]').waitFor();
   await key("End");
+  await page
+    .locator('[role="option"][data-highlighted]')
+    .filter({ hasText: "Rotten Tomatoes audience" })
+    .waitFor();
   await key("Enter");
   await page.locator(".sort").getByText("Rotten Tomatoes audience").waitFor();
   const firstTitle = page.locator(".movie strong").first();
@@ -528,12 +533,20 @@ try {
   assert.equal(mobileFilmBox.width, 375);
   assert.equal(
     await popup.evaluate((el) => getComputedStyle(el).paddingLeft),
-    "0px",
+    "25px",
   );
   assert.equal(
     await popup.evaluate((el) => getComputedStyle(el).paddingRight),
-    "0px",
+    "25px",
   );
+  const mobileTitleBox = await popup
+    .locator("[data-slot='dialog-title']")
+    .boundingBox();
+  assert.ok(mobileTitleBox.x >= 25);
+  const mobileCloseBox = await popup
+    .getByRole("button", { name: "Close", exact: true })
+    .boundingBox();
+  assert.ok(mobileCloseBox.x + mobileCloseBox.width <= 350);
   await key("Escape");
   await popup.waitFor({ state: "hidden" });
   await page.getByLabel("Change country").first().click();
