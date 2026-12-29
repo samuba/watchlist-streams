@@ -528,6 +528,9 @@
             <SourceLogo origin={data.selected.origin} size="heading" />
           {/if}
           <h1>{data.selected.name}</h1>
+          <span class="heading-chevron" aria-hidden="true">
+            <ChevronDown size={17} />
+          </span>
         </SelectTrigger>
         {@render options(
           data.lists.map((l) => ({

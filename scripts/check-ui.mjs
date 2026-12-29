@@ -55,6 +55,11 @@ try {
   await waitForFilms(16);
   const headingLogo = page.locator(".heading .source-logo.dots");
   await headingLogo.waitFor();
+  const headingTrigger = page.locator(".heading");
+  const headingChevron = page.locator(".heading .heading-chevron svg");
+  await headingChevron.waitFor();
+  assert.equal(await headingTrigger.getAttribute("aria-haspopup"), "listbox");
+  assert.equal(await headingTrigger.getAttribute("aria-expanded"), "false");
   const titleEl = page.locator(".heading h1");
   const titleStyles = await titleEl.evaluate((el) => {
     const s = getComputedStyle(el);
@@ -69,11 +74,25 @@ try {
   assert.notEqual(titleStyles.textOverflow, "ellipsis");
   const logoBox = await headingLogo.boundingBox();
   const titleBox = await titleEl.boundingBox();
+  const chevronBox = await headingChevron.boundingBox();
   const addBox = await byName("Add list").boundingBox();
   const countBox = await page.locator(".list-meta .count").boundingBox();
   assert.ok(logoBox.x + logoBox.width <= titleBox.x + 1);
+  assert.ok(chevronBox.x >= titleBox.x + titleBox.width - 1);
+  assert.ok(chevronBox.width > 0 && chevronBox.height > 0);
   assert.ok(addBox.y >= titleBox.y + titleBox.height - 2);
   assert.ok(countBox.y >= titleBox.y + titleBox.height - 2);
+  await headingTrigger.click();
+  await page.getByRole("listbox").waitFor();
+  assert.equal(await headingTrigger.getAttribute("aria-expanded"), "true");
+  assert.notEqual(await headingTrigger.getAttribute("data-open"), null);
+  assert.notEqual(
+    await headingChevron.evaluate((el) => getComputedStyle(el).transform),
+    "none",
+  );
+  await key("Escape");
+  await page.getByRole("listbox").waitFor({ state: "detached" });
+  assert.equal(await headingTrigger.getAttribute("aria-expanded"), "false");
   const notes = page.locator(".list-notes");
   await notes.waitFor();
   assert.match(await notes.innerText(), /formatted test list/);
@@ -100,6 +119,11 @@ try {
   await page.setViewportSize({ width: 375, height: 800 });
   await expandNotes.waitFor();
   assert.equal(await page.locator(".list-meta .count").isVisible(), true);
+  const mobileChevronBox = await headingChevron.boundingBox();
+  assert.ok(
+    mobileChevronBox.x >= 0 &&
+      mobileChevronBox.x + mobileChevronBox.width <= 375,
+  );
   assert.ok(
     (await notes.evaluate((el) => el.clientHeight)) <=
       (await notes.evaluate((el) =>
@@ -193,7 +217,7 @@ try {
   assert.equal(await cast.getAttribute("aria-expanded"), "false");
   await page.locator(".film-summary:has(.synopsis) + .cast").waitFor();
   assert.equal(await page.locator(".cast h3").innerText(), "Cast");
-  assert.equal(await page.locator(".heading svg, .cast svg").count(), 0);
+  assert.equal(await page.locator(".cast svg").count(), 0);
   const preview = page.locator(".cast-list > ul li");
   assert.equal(await preview.first().innerText(), "Timothée Chalamet");
   assert.equal(await preview.count(), 6);

@@ -136,6 +136,42 @@ main.wrap {
   max-width: 100%;
   text-align: left;
   justify-self: start;
+  border-radius: 8px;
+}
+.heading h1 {
+  min-width: 0;
+}
+.heading[data-open] {
+  color: var(--mint);
+}
+.heading-chevron {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-top: 3px;
+  border-radius: 7px;
+  background: #191a1e;
+  border: 1px solid #5e616b;
+  color: #d6d7de;
+  transition:
+    color 0.15s,
+    background 0.15s,
+    border-color 0.15s;
+}
+.heading:is(:hover, :focus-visible, [data-open]) .heading-chevron {
+  color: var(--mint);
+  background: #1a322c;
+  border-color: #53997f;
+}
+.heading[data-open] .heading-chevron svg {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .heading-chevron svg {
+    transition: transform 150ms ease;
+  }
 }
 h1 {
   font-size: 26px;
@@ -980,7 +1016,17 @@ input {
     justify-content: flex-end;
   }
   .heading {
-    gap: 5px;
+    gap: 8px;
+  }
+  .heading-chevron {
+    width: 22px;
+    height: 22px;
+    margin-top: 2px;
+    border-radius: 6px;
+  }
+  .heading-chevron svg {
+    width: 15px;
+    height: 15px;
   }
 }
 @media (max-width: 570px) {
