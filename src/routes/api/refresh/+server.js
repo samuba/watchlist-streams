@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { json, error } from "@sveltejs/kit";
 import { readPage } from "#lib/server/films.js";
 import { sanitizeDescription } from "#lib/description.js";
+import { missingDescriptionColumn } from "#lib/server/lists.js";
 
 async function listMeta(db, id) {
   return db
@@ -59,17 +60,25 @@ export async function POST({ request }) {
     )
       error(400, "Invalid list");
     if (typeof body.description === "string")
-      await db
-        .prepare(
-          "update lists set items=?,description=?,updated=?,warning=null where id=?",
-        )
-        .bind(
-          encoded,
-          sanitizeDescription(body.description) || null,
-          Date.now(),
-          body.id,
-        )
-        .run();
+      try {
+        await db
+          .prepare(
+            "update lists set items=?,description=?,updated=?,warning=null where id=?",
+          )
+          .bind(
+            encoded,
+            sanitizeDescription(body.description) || null,
+            Date.now(),
+            body.id,
+          )
+          .run();
+      } catch (error) {
+        if (!missingDescriptionColumn(error)) throw error;
+        await db
+          .prepare("update lists set items=?,updated=?,warning=null where id=?")
+          .bind(encoded, Date.now(), body.id)
+          .run();
+      }
     else
       await db
         .prepare("update lists set items=?,updated=?,warning=null where id=?")
