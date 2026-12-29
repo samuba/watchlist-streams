@@ -6,7 +6,8 @@
     "dev": "vite dev",
     "build": "vite build",
     "check": "svelte-kit sync && svelte-check",
-    "deploy": "npm run build && wrangler deploy",
+    "deploy": "npm run build && npm run db:migrate && wrangler deploy",
+    "db:migrate": "node scripts/migrate-remote.mjs",
     "test": "node --test",
     "test:ui": "node scripts/check-ui.mjs"
   },
