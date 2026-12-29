@@ -20,6 +20,7 @@
     DialogClose,
     DialogContent,
     DialogTitle,
+    DialogTrigger,
   } from "@ui-sdk/svelte/dialog";
   import { Input, InputClear, InputGroup } from "@ui-sdk/svelte/input";
   import { Field, FieldLabel } from "@ui-sdk/svelte/field";
@@ -686,11 +687,37 @@
       </form>
     {:else if film && modal === "Film details"}
       <div class="film-header flex gap-5 items-center mb-5">
-        {#if film.poster}<img
-            class="w-24 rounded-md"
-            src={film.poster}
-            alt=""
-          />{/if}
+        {#if film.poster}
+          <Dialog>
+            <DialogTrigger
+              class="poster-trigger"
+              aria-label={"Enlarge poster for " + film.title}
+            >
+              <img class="rounded-md" src={film.poster} alt="" />
+            </DialogTrigger>
+            <DialogContent class="poster-viewer">
+              <DialogTitle class="sr-only">{film.title} poster</DialogTitle>
+              <DialogClose
+                class="poster-dismiss"
+                aria-label="Close full-screen poster"
+              >
+                <img
+                  src={film.poster.replace(
+                    "https://image.tmdb.org/t/p/w500/",
+                    "https://image.tmdb.org/t/p/original/",
+                  )}
+                  alt={film.title + " poster"}
+                  onerror={(event) => {
+                    const image = event.currentTarget;
+                    if (image.getAttribute("src") !== film.poster)
+                      image.src = film.poster;
+                  }}
+                />
+                <span><X size={22} /></span>
+              </DialogClose>
+            </DialogContent>
+          </Dialog>
+        {/if}
         <div>
           <p class="film-facts">
             {[

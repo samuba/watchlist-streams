@@ -79,6 +79,23 @@ try {
       el.getAnimations().map((animation) => animation.finished),
     );
   });
+  const trigger = page.getByRole("button", { name: /Enlarge poster/ });
+  const viewer = page.locator(".poster-viewer");
+  await trigger.click();
+  const poster = viewer.locator("img");
+  await poster.waitFor();
+  assert.equal((await poster.boundingBox()).height, page.viewportSize().height);
+  assert.equal(
+    await poster.evaluate((el) => getComputedStyle(el).objectFit),
+    "contain",
+  );
+  await poster.click();
+  await viewer.waitFor({ state: "detached" });
+  await popup.waitFor();
+  await trigger.click();
+  await key("Escape");
+  await viewer.waitFor({ state: "detached" });
+  assert.ok(await trigger.evaluate((el) => document.activeElement === el));
   const box = await popup.boundingBox();
   assert.ok(Math.abs(box.x + box.width / 2 - 625) < 2);
   await key("Escape");
