@@ -141,6 +141,17 @@ main.wrap {
 .heading h1 {
   min-width: 0;
 }
+.list-by {
+  color: var(--muted);
+  font-size: 0.68em;
+  font-weight: 530;
+  letter-spacing: -0.15px;
+  margin-inline-start: 0.45em;
+}
+.heading[data-open] .list-by,
+.account-list-title:hover .list-by {
+  color: var(--muted);
+}
 .heading[data-open] {
   color: var(--mint);
 }

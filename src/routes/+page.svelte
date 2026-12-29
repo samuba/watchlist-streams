@@ -70,7 +70,7 @@
     ChevronRight,
     Download,
   } from "@lucide/svelte";
-  import { countries, countryName, flag, offers } from "#lib/shared.js";
+  import { countries, countryName, flag, listLabel, offers } from "#lib/shared.js";
   import { filmList, modes, sorts } from "#lib/film-list.js";
   import { normalizeSearch, searchIndex } from "#lib/search.js";
   import icons from "#lib/icons.json";
@@ -568,7 +568,10 @@
           {#if data.selected.origin}
             <SourceLogo origin={data.selected.origin} size="heading" />
           {/if}
-          <h1>{data.selected.name}</h1>
+          <h1>
+            {data.selected.name}{#if data.selected.sourceOwner}
+              <span class="list-by">by {data.selected.sourceOwner}</span>{/if}
+          </h1>
           <span class="heading-chevron" aria-hidden="true">
             <ChevronDown size={17} />
           </span>
@@ -576,7 +579,7 @@
         {@render options(
           data.lists.map((l) => ({
             value: l.id,
-            label: l.name + (l.public ? "" : " · Private"),
+            label: listLabel(l) + (l.public ? "" : " · Private"),
           })),
           "start",
         )}
@@ -890,7 +893,7 @@
         </Button>
       </form>
     {:else if modal === "Manage list" && data.selected}
-      <p>{data.selected.name}</p>
+      <p>{listLabel(data.selected)}</p>
       <Button
         class="option"
         data-agent-confirm="Changes who can see this list"
@@ -907,7 +910,7 @@
         <AlertDialogContent class="popup">
           <AlertDialogTitle>Remove list?</AlertDialogTitle>
           <AlertDialogDescription>
-            This removes {data.selected.name} from Watchlist Streams only.
+            This removes {listLabel(data.selected)} from Watchlist Streams only.
           </AlertDialogDescription>
           <div class="flex justify-end gap-3 mt-5">
             <AlertDialogClose class="pill">Cancel</AlertDialogClose>

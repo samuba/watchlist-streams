@@ -121,6 +121,8 @@ export async function runRefresh(options = {}) {
             action: "source",
             items: result.items,
             description: result.description || "",
+            name: result.name,
+            sourceOwner: result.sourceOwner || "",
           });
           info.count = result.items.length;
           log(

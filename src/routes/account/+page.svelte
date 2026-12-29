@@ -35,7 +35,7 @@
     LogOut,
     Trash2,
   } from "@lucide/svelte";
-  import { countries, countryName, flag } from "#lib/shared.js";
+  import { countries, countryName, flag, listLabel } from "#lib/shared.js";
   import SourceLogo from "#lib/components/SourceLogo.svelte";
   import ProviderDialog from "#lib/components/ProviderDialog.svelte";
 
@@ -275,7 +275,10 @@
                   {#if list.origin}
                     <SourceLogo origin={list.origin} size="sm" />
                   {/if}
-                  <span>{list.name}</span>
+                  <span
+                    >{list.name}{#if list.sourceOwner}
+                      <span class="list-by">by {list.sourceOwner}</span>{/if}</span
+                  >
                 </a>
                 <div class="account-list-meta">
                   <span>
@@ -297,7 +300,7 @@
                   class="pill"
                   data-agent-confirm="Changes who can see this list"
                   disabled={busyId === list.id}
-                  aria-label={(list.public ? "Make private: " : "Make public: ") + list.name}
+                  aria-label={(list.public ? "Make private: " : "Make public: ") + listLabel(list)}
                   onclick={() => toggleShare(list)}
                 >
                   {#if list.public}<Lock size={14} />Make private{:else}<Globe
@@ -308,14 +311,14 @@
                   <AlertDialogTrigger
                     class="pill danger"
                     disabled={busyId === list.id}
-                    aria-label={"Remove " + list.name}
+                    aria-label={"Remove " + listLabel(list)}
                   >
                     <Trash2 size={14} />Remove
                   </AlertDialogTrigger>
                   <AlertDialogContent class="popup">
                     <AlertDialogTitle>Remove list?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This removes {list.name} from Watchlist Streams only.
+                      This removes {listLabel(list)} from Watchlist Streams only.
                     </AlertDialogDescription>
                     <div class="flex justify-end gap-3 mt-5">
                       <AlertDialogClose class="pill">Cancel</AlertDialogClose>

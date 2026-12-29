@@ -12,7 +12,7 @@ import {
   letterboxdDescription,
   sanitizeDescription,
 } from "../src/lib/description.js";
-import { listOrigin } from "../src/lib/server/lists.js";
+import { listOrigin, presentSavedList } from "../src/lib/server/lists.js";
 import { offers } from "../src/lib/shared.js";
 
 test("accepts direct public list and watchlist links only", () => {
@@ -74,6 +74,7 @@ test("localized IMDb profile links import the public watchlist without recommend
   assert.deepEqual(await importUrl(url), {
     source,
     name: "My Watchlist",
+    sourceOwner: "",
     items: [{ imdb: "tt123", title: "Movie", year: 2024, rating: 8 }],
     description: "",
   });
@@ -126,12 +127,41 @@ test("Letterboxd list pagination and film metadata", () => {
     '<title>Example • Letterboxd</title><div data-item-name="Movie (2020)" data-item-slug="movie" data-item-link="/film/movie/"></div><a class="next" href="/dave/watchlist/page/2/">Next</a>',
     "https://letterboxd.com/dave/watchlist/",
   );
-  assert.equal(result.name, "Example");
+  assert.equal(result.name, "Watchlist");
+  assert.equal(result.sourceOwner, "dave");
   assert.equal(result.next, true);
   assert.deepEqual(result.items, [
     { slug: "movie", title: "Movie", year: "2020" },
   ]);
   assert.equal(result.description, "");
+});
+test("Letterboxd list names keep the original title and owner apart", () => {
+  const result = readList(
+    `<title>&lrm;IMDb Top 250, a list of films by Dave Vis &bull; Letterboxd</title>
+     <meta property="og:title" content="IMDb Top 250">
+     <a href="/dave/" class="name"> <span>Dave Vis</span> <span class="badge -patron -small">Patron</span> </a>
+     <div data-item-name="Movie (2020)" data-item-slug="movie" data-item-link="/film/movie/"></div>`,
+    "https://letterboxd.com/dave/list/imdb-top-250/",
+  );
+  assert.equal(result.name, "IMDb Top 250");
+  assert.equal(result.sourceOwner, "Dave Vis");
+  assert.doesNotMatch(result.name, /list of films|Dave Vis/);
+});
+test("saved Letterboxd titles drop the films-by suffix", () => {
+  assert.deepEqual(
+    presentSavedList({
+      name: "IMDb Top 250, a list of films by Dave Vis",
+      source: "https://letterboxd.com/dave/list/imdb-top-250/",
+    }),
+    { name: "IMDb Top 250", sourceOwner: "Dave Vis" },
+  );
+  assert.deepEqual(
+    presentSavedList({
+      name: "samuba’s Watchlist",
+      source: "https://letterboxd.com/samuba/watchlist/",
+    }),
+    { name: "Watchlist", sourceOwner: "samuba" },
+  );
 });
 test("keeps formatted list descriptions and drops unsafe markup", () => {
   assert.equal(

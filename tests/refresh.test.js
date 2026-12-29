@@ -83,6 +83,8 @@ test("refresh stores lookups from the runner and reloads list sources there", as
           { slug: "source-code", title: "Source Code", year: "2011" },
         ],
         description: "<p>Updated notes.</p>",
+        name: "Watchlist",
+        sourceOwner: "samuba",
       }),
       lookup: async (item) => ({ ...item, tmdb: item.tmdb || 1, regions: {} }),
     });
@@ -90,6 +92,8 @@ test("refresh stores lookups from the runner and reloads list sources there", as
     assert.equal(sources.length, 1);
     assert.equal(sources[0].items.length, 2);
     assert.equal(sources[0].description, "<p>Updated notes.</p>");
+    assert.equal(sources[0].name, "Watchlist");
+    assert.equal(sources[0].sourceOwner, "samuba");
     assert.deepEqual(
       films.map((entry) => entry.key),
       ["search:Dune: Part Two:", "lb:jackie-brown", "lb:source-code"],

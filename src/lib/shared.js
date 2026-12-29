@@ -10,6 +10,9 @@ export function providerName(name) {
   if (name === "Amazon Prime Video with Ads") return "Amazon Prime Video";
   return name;
 }
+export function listLabel(list) {
+  return list?.sourceOwner ? list.name + " by " + list.sourceOwner : list?.name;
+}
 export function offers(f, c, selected = null) {
   const r = f.regions?.[c] || {};
   const order = [

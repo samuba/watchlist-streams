@@ -40,7 +40,7 @@ try {
   const listName =
     "Test watchlist with a very long title that stays readable without being truncated on narrower screens";
   localQuery(
-    `INSERT INTO lists(id, name, description, source, public, items) VALUES ('${listId}', '${listName}', '${description.replaceAll("'", "''")}', 'https://letterboxd.com/dave/watchlist/', 1, '${JSON.stringify(films).replaceAll("'", "''")}')`,
+    `INSERT INTO lists(id, name, description, source, source_owner, public, items) VALUES ('${listId}', '${listName}', '${description.replaceAll("'", "''")}', 'https://letterboxd.com/dave/watchlist/', 'Dave Vis', 1, '${JSON.stringify(films).replaceAll("'", "''")}')`,
   );
   await page.route("**/posters/*.jpg", (route) =>
     route.fulfill({
@@ -116,6 +116,22 @@ try {
   assert.ok(titleStyles.fontSize <= 28, `Title font size: ${titleStyles.fontSize}`);
   assert.notEqual(titleStyles.whiteSpace, "nowrap");
   assert.notEqual(titleStyles.textOverflow, "ellipsis");
+  assert.match(await titleEl.innerText(), new RegExp(listName));
+  assert.doesNotMatch(await titleEl.innerText(), /list of films/i);
+  const byEl = titleEl.locator(".list-by");
+  assert.equal(await byEl.innerText(), "by Dave Vis");
+  const byStyles = await byEl.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return {
+      fontSize: Number.parseFloat(s.fontSize),
+      color: s.color,
+    };
+  });
+  assert.ok(
+    byStyles.fontSize < titleStyles.fontSize,
+    `Byline font size: ${byStyles.fontSize}`,
+  );
+  assert.notEqual(byStyles.color, await titleEl.evaluate((el) => getComputedStyle(el).color));
   const logoBox = await headingLogo.boundingBox();
   const titleBox = await titleEl.boundingBox();
   const chevronBox = await headingChevron.boundingBox();

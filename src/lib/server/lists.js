@@ -1,7 +1,40 @@
 import { sanitizeDescription } from "#lib/description.js";
 
+export function missingColumn(error, column) {
+  return new RegExp("no such column: " + column, "i").test(
+    String(error?.message || error),
+  );
+}
+
 export function missingDescriptionColumn(error) {
-  return /no such column: description/i.test(String(error?.message || error));
+  return missingColumn(error, "description");
+}
+
+export function presentSavedList({ name, source, sourceOwner }) {
+  let nextName = String(name || "").trim();
+  let owner =
+    typeof sourceOwner === "string" && sourceOwner.trim()
+      ? sourceOwner.trim()
+      : null;
+  const listed = nextName.match(/^(.*), a list of films by (.+)$/i);
+  if (listed) {
+    nextName = listed[1].trim();
+    owner ||= listed[2].trim();
+  }
+  const watchlist = source?.match(
+    /letterboxd\.com\/([\w-]+)\/watchlist\/?$/i,
+  )?.[1];
+  if (watchlist) {
+    const possessive = nextName.match(/^(.+)['\u2019]s Watchlist$/i);
+    if (possessive) {
+      nextName = "Watchlist";
+      owner ||= possessive[1].trim();
+    } else if (/^watchlist$/i.test(nextName)) {
+      nextName = "Watchlist";
+      owner ||= watchlist;
+    }
+  }
+  return { name: nextName, sourceOwner: owner };
 }
 
 export function listOrigin({ source, firstImdb, firstSlug }) {
@@ -21,26 +54,46 @@ export async function readLists(db, owner, { onlyMine = false } = {}) {
   const bind = onlyMine ? [owner, owner] : [owner, owner];
   const fields =
     "id,name,source,public,owner=? as mine,warning,json_array_length(items) as count,json_extract(items,'$[0].imdb') as firstImdb,json_extract(items,'$[0].slug') as firstSlug";
-  let rows;
-  try {
-    rows = (
+  async function read(extra) {
+    return (
       await db
-        .prepare("select " + fields + ",description " + where)
-        .bind(...bind)
-        .all()
-    ).results;
-  } catch (error) {
-    if (!missingDescriptionColumn(error)) throw error;
-    rows = (
-      await db
-        .prepare("select " + fields + " " + where)
+        .prepare("select " + fields + extra + " " + where)
         .bind(...bind)
         .all()
     ).results;
   }
-  return rows.map(({ firstImdb, firstSlug, description, ...row }) => ({
-    ...row,
-    description: sanitizeDescription(description),
-    origin: listOrigin({ source: row.source, firstImdb, firstSlug }),
-  }));
+  let rows;
+  try {
+    rows = await read(",description,source_owner");
+  } catch (error) {
+    try {
+      if (missingColumn(error, "source_owner"))
+        rows = await read(",description");
+      else if (missingDescriptionColumn(error))
+        rows = await read(",source_owner");
+      else throw error;
+    } catch (inner) {
+      if (
+        !missingDescriptionColumn(inner) &&
+        !missingColumn(inner, "source_owner")
+      )
+        throw inner;
+      rows = await read("");
+    }
+  }
+  return rows.map(
+    ({ firstImdb, firstSlug, description, source_owner, name, ...row }) => {
+      const presented = presentSavedList({
+        name,
+        source: row.source,
+        sourceOwner: source_owner,
+      });
+      return {
+        ...row,
+        ...presented,
+        description: sanitizeDescription(description),
+        origin: listOrigin({ source: row.source, firstImdb, firstSlug }),
+      };
+    },
+  );
 }

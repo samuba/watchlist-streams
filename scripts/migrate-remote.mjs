@@ -22,6 +22,9 @@ export function recordedMigrations({ tables, listColumns, preferenceColumns }) {
   if (new Set(listColumns).has("description")) {
     applied.push("0003_description.sql");
   }
+  if (new Set(listColumns).has("source_owner")) {
+    applied.push("0004_source_owner.sql");
+  }
   return applied;
 }
 

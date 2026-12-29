@@ -10,7 +10,7 @@ Under **Account → Streaming providers**, select the services to include across
 
 ## Imports
 
-In **Add list → URL**, paste a public Letterboxd or IMDb list or watchlist link. Localized IMDb links and both `ur…` and `p.…` watchlist IDs are supported. If the site blocks access or only returns part of the list, export it and use **Add list → CSV**. The browser parses the CSV and sends only the list name, sharing setting and film fields. CSV imports default to private, are snapshots and must be replaced to change membership. Their availability still refreshes daily. Publishing a list makes its contents visible to visitors.
+In **Add list → URL**, paste a public Letterboxd or IMDb list or watchlist link. Localized IMDb links and both `ur…` and `p.…` watchlist IDs are supported. A Letterboxd list is saved under the original list name. The heading then adds **by** and the owner’s name in smaller gray text. Letterboxd watchlists are saved as **Watchlist**. If the site blocks access or only returns part of the list, export it and use **Add list → CSV**. The browser parses the CSV and sends only the list name, sharing setting and film fields. CSV imports default to private, are snapshots and must be replaced to change membership. Their availability still refreshes daily. Publishing a list makes its contents visible to visitors.
 
 When a Letterboxd or IMDb list has a description, it appears under the list name. Formatting such as italics, links and line breaks is kept. Longer descriptions show the first four lines, with **Show more** to read the rest. The next source refresh updates the saved description.
 

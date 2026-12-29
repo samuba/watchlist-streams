@@ -44,6 +44,22 @@ test("records the description migration when that column already exists", () => 
   );
 });
 
+test("records the source owner migration when that column already exists", () => {
+  assert.deepEqual(
+    recordedMigrations({
+      tables: initTables,
+      listColumns: ["id", "description", "source_owner"],
+      preferenceColumns: ["providers"],
+    }),
+    [
+      "0001_init.sql",
+      "0002_providers.sql",
+      "0003_description.sql",
+      "0004_source_owner.sql",
+    ],
+  );
+});
+
 test("leaves an empty database for Wrangler to migrate from scratch", () => {
   assert.deepEqual(
     recordedMigrations({

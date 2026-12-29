@@ -4,7 +4,10 @@ import { identity } from "#lib/server/auth.js";
 import { countries } from "#lib/shared.js";
 import { csvFilms, importUrl } from "#lib/server/import.js";
 import { sanitizeDescription } from "#lib/description.js";
-import { missingDescriptionColumn } from "#lib/server/lists.js";
+import {
+  missingColumn,
+  missingDescriptionColumn,
+} from "#lib/server/lists.js";
 import {
   fetchTMDB,
   updateFilms,
@@ -131,40 +134,82 @@ export async function POST(event) {
     error(400, "Please import between 1 and 3,000 films in a smaller file.");
   const id = crypto.randomUUID();
   const name = String(list.name).slice(0, 120);
+  const sourceOwner = String(list.sourceOwner || "").slice(0, 120) || null;
+  const description = sanitizeDescription(list.description) || null;
   const items = JSON.stringify(list.items);
   const stamp = Date.now();
+  const share = b.share ? 1 : 0;
+  async function insert(columns, values) {
+    await db
+      .prepare(
+        "insert into lists(" +
+          columns +
+          ") values(" +
+          columns
+            .split(",")
+            .map(() => "?")
+            .join(",") +
+          ")",
+      )
+      .bind(...values)
+      .run();
+  }
   try {
-    await db
-      .prepare(
-        "insert into lists(id,owner,name,description,source,public,items,updated) values(?,?,?,?,?,?,?,?)",
-      )
-      .bind(
+    await insert(
+      "id,owner,name,description,source,source_owner,public,items,updated",
+      [
         id,
         user.id,
         name,
-        sanitizeDescription(list.description) || null,
+        description,
         list.source || null,
-        b.share ? 1 : 0,
+        sourceOwner,
+        share,
         items,
         stamp,
-      )
-      .run();
+      ],
+    );
   } catch (error) {
-    if (!missingDescriptionColumn(error)) throw error;
-    await db
-      .prepare(
-        "insert into lists(id,owner,name,source,public,items,updated) values(?,?,?,?,?,?,?)",
+    try {
+      if (missingColumn(error, "source_owner"))
+        await insert("id,owner,name,description,source,public,items,updated", [
+          id,
+          user.id,
+          name,
+          description,
+          list.source || null,
+          share,
+          items,
+          stamp,
+        ]);
+      else if (missingDescriptionColumn(error))
+        await insert("id,owner,name,source,source_owner,public,items,updated", [
+          id,
+          user.id,
+          name,
+          list.source || null,
+          sourceOwner,
+          share,
+          items,
+          stamp,
+        ]);
+      else throw error;
+    } catch (inner) {
+      if (
+        !missingDescriptionColumn(inner) &&
+        !missingColumn(inner, "source_owner")
       )
-      .bind(
+        throw inner;
+      await insert("id,owner,name,source,public,items,updated", [
         id,
         user.id,
         name,
         list.source || null,
-        b.share ? 1 : 0,
+        share,
         items,
         stamp,
-      )
-      .run();
+      ]);
+    }
   }
   const background = await enqueueImport(env, id);
   return json({ id, count: list.items.length, background });

@@ -3,7 +3,10 @@ import { json, error } from "@sveltejs/kit";
 import { readPage } from "#lib/server/films.js";
 import { enqueueImport } from "#lib/server/importer.js";
 import { sanitizeDescription } from "#lib/description.js";
-import { missingDescriptionColumn } from "#lib/server/lists.js";
+import {
+  missingColumn,
+  missingDescriptionColumn,
+} from "#lib/server/lists.js";
 
 async function listMeta(db, id) {
   return db
@@ -79,31 +82,48 @@ export async function POST({ request }) {
       (typeof body.description !== "string" || body.description.length > 40000)
     )
       error(400, "Invalid list");
-    if (typeof body.description === "string")
-      try {
-        await db
-          .prepare(
-            "update lists set items=?,description=?,updated=?,warning=null where id=?",
-          )
-          .bind(
-            encoded,
-            sanitizeDescription(body.description) || null,
-            Date.now(),
-            body.id,
-          )
-          .run();
-      } catch (error) {
-        if (!missingDescriptionColumn(error)) throw error;
-        await db
-          .prepare("update lists set items=?,updated=?,warning=null where id=?")
-          .bind(encoded, Date.now(), body.id)
-          .run();
-      }
-    else
+    const description =
+      typeof body.description === "string"
+        ? sanitizeDescription(body.description) || null
+        : undefined;
+    const name =
+      typeof body.name === "string" && body.name.trim()
+        ? body.name.trim().slice(0, 120)
+        : undefined;
+    const sourceOwner =
+      typeof body.sourceOwner === "string"
+        ? body.sourceOwner.trim().slice(0, 120) || null
+        : undefined;
+    async function save(sets, values) {
       await db
-        .prepare("update lists set items=?,updated=?,warning=null where id=?")
-        .bind(encoded, Date.now(), body.id)
+        .prepare("update lists set " + sets + " where id=?")
+        .bind(...values, body.id)
         .run();
+    }
+    try {
+      const sets = ["items=?", "updated=?", "warning=null"];
+      const values = [encoded, Date.now()];
+      if (description !== undefined) {
+        sets.splice(1, 0, "description=?");
+        values.splice(1, 0, description);
+      }
+      if (name !== undefined) {
+        sets.push("name=?");
+        values.push(name);
+      }
+      if (sourceOwner !== undefined) {
+        sets.push("source_owner=?");
+        values.push(sourceOwner);
+      }
+      await save(sets.join(","), values);
+    } catch (error) {
+      if (
+        !missingDescriptionColumn(error) &&
+        !missingColumn(error, "source_owner")
+      )
+        throw error;
+      await save("items=?,updated=?,warning=null", [encoded, Date.now()]);
+    }
     return json({ count: body.items.length });
   }
   if (body.action === "warning") {
