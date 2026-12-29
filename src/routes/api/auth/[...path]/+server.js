@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { auth } from "#lib/server/auth.js";
 import { dev } from "$app/env";
 import { error } from "@sveltejs/kit";
-export function POST({ url, request, params }) {
+export async function POST({ url, request, params }) {
   if (
     ![
       "email-otp/send-verification-otp",
@@ -11,11 +11,20 @@ export function POST({ url, request, params }) {
     ].includes(params.path)
   )
     error(404, "Not found");
+  const sending = params.path === "email-otp/send-verification-otp";
   if (
-    params.path.startsWith("email-otp") &&
+    sending &&
     !(dev && env.LOCAL_MAIL === "true") &&
     !(env.RESEND_API_KEY && env.EMAIL_FROM)
   )
     error(503, "Email delivery is not configured yet.");
-  return auth(env, url).handler(request);
+  // Better Auth catches delivery errors and can return 200 even if the sender failed.
+  let accepted = false;
+  const response = await auth(env, url, () => {
+    accepted = true;
+  }).handler(request);
+  if (sending && response.ok && !accepted) {
+    error(502, "We couldn’t send your sign-in code. Please try again later.");
+  }
+  return response;
 }

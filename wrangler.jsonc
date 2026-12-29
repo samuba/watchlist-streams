@@ -5,6 +5,11 @@
   "compatibility_date": "2026-06-01",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": { "enabled": true, "invocation_logs": true, "persist": true },
+  },
   "assets": { "binding": "ASSETS", "directory": ".svelte-kit/cloudflare" },
   "d1_databases": [
     {
