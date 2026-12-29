@@ -72,10 +72,15 @@ export async function lookup(input, env) {
       ).results?.[0]?.id;
     if (!f.tmdb) throw Error("No matching movie");
     const m = await tmdb(
-      "movie/" + f.tmdb + "?append_to_response=watch/providers",
+      "movie/" + f.tmdb + "?append_to_response=watch/providers,credits",
     );
     f.runtime = m.runtime || f.runtime;
     f.genres = m.genres?.map((genre) => genre.name) ?? f.genres;
+    const directors = m.credits?.crew
+      ?.filter((person) => person.job === "Director")
+      .map((person) => person.name)
+      .filter(Boolean);
+    if (directors?.length) f.directors = [...new Set(directors)];
     f.overview = m.overview || f.overview;
     f.imdb = m.imdb_id || f.imdb;
     f.year = m.release_date?.slice(0, 4) || f.year;

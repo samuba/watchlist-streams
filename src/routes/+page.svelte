@@ -685,7 +685,7 @@
           </Button>{/if}
       </form>
     {:else if film && modal === "Film details"}
-      <div class="flex gap-5 items-center mb-5">
+      <div class="film-header flex gap-5 items-center mb-5">
         {#if film.poster}<img
             class="w-24 rounded-md"
             src={film.poster}
@@ -701,9 +701,16 @@
               .filter(Boolean)
               .join(" · ")}
           </p>
-          {#if film.genres?.length}<p class="film-genres">
-              {film.genres.join(" · ")}
-            </p>{/if}
+          {#if film.genres?.length || film.directors?.length}
+            <p class="film-genres">
+              {film.genres?.join(", ") ?? ""}
+              {#if film.directors?.length}
+                {film.genres?.length ? " · " : ""}<span>
+                  Dir.&nbsp;{film.directors.join(", ")}
+                </span>
+              {/if}
+            </p>
+          {/if}
           {@render ratings(film)}
           <div class="flex gap-3 mt-4 text-sm text-emerald-300">
             {#if film.slug}<a

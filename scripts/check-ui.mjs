@@ -69,7 +69,10 @@ try {
   const popup = page.getByRole("dialog");
   await popup.waitFor();
   assert.match(await popup.locator(".film-facts").innerText(), /\d+h/);
-  assert.ok(await popup.locator(".film-genres").innerText());
+  assert.match(
+    await popup.locator(".film-genres").innerText(),
+    /.+ · Dir\.\s+.+/,
+  );
   assert.ok(await popup.locator(".synopsis").innerText());
   await popup.evaluate(async (el) => {
     await Promise.all(

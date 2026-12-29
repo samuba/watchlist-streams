@@ -476,6 +476,30 @@ footer a {
 .film-genres {
   margin-bottom: 10px;
 }
+.film-genres span {
+  color: #d3d4dc;
+}
+@media (max-width: 520px) {
+  .film-header:has(img) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    row-gap: 6px;
+    margin-bottom: 12px;
+  }
+  .film-header:has(img) > div {
+    display: contents;
+  }
+  .film-header img {
+    grid-row: 1 / 4;
+    width: 76px;
+  }
+  .film-header .film-genres {
+    grid-column: 1/-1;
+    grid-row: 4;
+    margin: 6px 0 0;
+    font-size: 12px;
+  }
+}
 .popup .synopsis {
   color: #d3d4dc;
   font-size: 14px;
