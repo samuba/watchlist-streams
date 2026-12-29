@@ -686,22 +686,25 @@ footer a {
     gap: 0 14px;
   }
 }
+.cast {
+  --cast-row-gap: 5px;
+  color: #d3d4dc;
+}
 .cast ul {
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-  gap: 8px 14px;
+  gap: var(--cast-row-gap) 14px;
   font-size: 13px;
   line-height: 1.5;
-  color: #d3d4dc;
   overflow-wrap: anywhere;
 }
 .cast-list[data-closed] > ul {
   mask-image: linear-gradient(black 42%, #0009 85%, transparent);
 }
 .cast-panel ul {
-  padding-top: 8px;
+  padding-top: var(--cast-row-gap);
 }
-.cast-trigger {
+.cast .cast-trigger {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -711,7 +714,7 @@ footer a {
   margin: 4px 0 -7px;
   font-size: 13px;
   font-weight: 550;
-  color: var(--mint);
+  color: inherit;
 }
 .cast-trigger::before,
 .cast-trigger::after {
