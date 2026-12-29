@@ -12,6 +12,7 @@ import {
   letterboxdDescription,
   sanitizeDescription,
 } from "../src/lib/description.js";
+import { listOrigin } from "../src/lib/server/lists.js";
 import { offers } from "../src/lib/shared.js";
 
 test("accepts direct public list and watchlist links only", () => {
@@ -265,4 +266,29 @@ test("preferences filter every offer before choosing a fallback", () => {
     "Joyn",
     "Pluto TV",
   ]);
+});
+
+test("detects IMDb and Letterboxd list origins from source URLs or CSV items", () => {
+  assert.equal(
+    listOrigin({ source: "https://letterboxd.com/dave/watchlist/" }),
+    "letterboxd",
+  );
+  assert.equal(
+    listOrigin({ source: "https://www.imdb.com/list/ls123/" }),
+    "imdb",
+  );
+  assert.equal(listOrigin({ source: null, firstImdb: "tt0111161" }), "imdb");
+  assert.equal(
+    listOrigin({ source: null, firstSlug: "the-shawshank-redemption" }),
+    "letterboxd",
+  );
+  assert.equal(
+    listOrigin({
+      source: null,
+      firstImdb: "tt0111161",
+      firstSlug: "the-shawshank-redemption",
+    }),
+    null,
+  );
+  assert.equal(listOrigin({ source: null }), null);
 });

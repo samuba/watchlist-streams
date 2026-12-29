@@ -37,19 +37,43 @@ try {
       12,
     ) +
     "</p>";
+  const listName =
+    "Test watchlist with a very long title that stays readable without being truncated on narrower screens";
   localQuery(
-    `INSERT INTO lists(id, name, description, public, items) VALUES ('${listId}', 'Test watchlist', '${description.replaceAll("'", "''")}', 1, '${JSON.stringify(films).replaceAll("'", "''")}')`,
+    `INSERT INTO lists(id, name, description, source, public, items) VALUES ('${listId}', '${listName}', '${description.replaceAll("'", "''")}', 'https://letterboxd.com/dave/watchlist/', 1, '${JSON.stringify(films).replaceAll("'", "''")}')`,
   );
   await page.route("**/posters/*.jpg", (route) =>
     route.fulfill({
       path: "tests/fixtures/posters/" + basename(route.request().url()),
     }),
   );
-  await page.goto("http://localhost:5190/?list=" + listId, {
+  const origin = process.env.TEST_ORIGIN || "http://localhost:5190";
+  await page.goto(origin + "/?list=" + listId, {
     waitUntil: "networkidle",
     timeout: 60000,
   });
   await waitForFilms(16);
+  const headingLogo = page.locator(".heading .source-logo.dots");
+  await headingLogo.waitFor();
+  const titleEl = page.locator(".heading h1");
+  const titleStyles = await titleEl.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return {
+      fontSize: Number.parseFloat(s.fontSize),
+      whiteSpace: s.whiteSpace,
+      textOverflow: s.textOverflow,
+    };
+  });
+  assert.ok(titleStyles.fontSize <= 28, `Title font size: ${titleStyles.fontSize}`);
+  assert.notEqual(titleStyles.whiteSpace, "nowrap");
+  assert.notEqual(titleStyles.textOverflow, "ellipsis");
+  const logoBox = await headingLogo.boundingBox();
+  const titleBox = await titleEl.boundingBox();
+  const addBox = await byName("Add list").boundingBox();
+  const countBox = await page.locator(".list-meta .count").boundingBox();
+  assert.ok(logoBox.x + logoBox.width <= titleBox.x + 1);
+  assert.ok(addBox.y >= titleBox.y + titleBox.height - 2);
+  assert.ok(countBox.y >= titleBox.y + titleBox.height - 2);
   const notes = page.locator(".list-notes");
   await notes.waitFor();
   assert.match(await notes.innerText(), /formatted test list/);
@@ -75,6 +99,7 @@ try {
   assert.equal(await expandNotes.getAttribute("aria-expanded"), "false");
   await page.setViewportSize({ width: 375, height: 800 });
   await expandNotes.waitFor();
+  assert.equal(await page.locator(".list-meta .count").isVisible(), true);
   assert.ok(
     (await notes.evaluate((el) => el.clientHeight)) <=
       (await notes.evaluate((el) =>
@@ -401,9 +426,13 @@ try {
       const json = await response.json();
       const data = json.nodes.at(-1).data;
       data[0].email = data.push("test@example.com") - 1;
+      const selectedIdx = data[0].selected;
+      if (typeof selectedIdx === "number" && data[selectedIdx]) {
+        data[selectedIdx].mine = data.push(1) - 1;
+      }
       await route.fulfill({ response, json });
     },
-    { times: 1 },
+    { times: 2 },
   );
   await popup.getByRole("button", { name: "Sign in", exact: true }).click();
   await popup.getByRole("radio", { name: "URL" }).waitFor();
@@ -442,8 +471,126 @@ try {
     name: "Watchlist",
     share: false,
   });
+  await page.unroute("**/api/library");
+  await page.setViewportSize({ width: 1250, height: 800 });
+  const manageBtn = page.locator(".list-meta .manage");
+  await manageBtn.waitFor();
+  const ownedCountBox = await page.locator(".list-meta .count").boundingBox();
+  const manageBox = await manageBtn.boundingBox();
+  assert.ok(Math.abs(ownedCountBox.y - manageBox.y) < 10);
+  const accountLink = page.getByRole("link", { name: "Account", exact: true });
+  await accountLink.waitFor();
+  assert.equal(await accountLink.getAttribute("href"), "/account");
+  const accountActions = [];
+  await page.route("**/api/library", (route) => {
+    const body = route.request().postDataJSON();
+    accountActions.push(body);
+    if (body.action === "catalogue") return route.fulfill({ json: ["Netflix", "MUBI"] });
+    return route.fulfill({ json: {} });
+  });
+  let accountLists = [
+    {
+      id: "list-lb",
+      name: "Letterboxd Favorites",
+      source: "https://letterboxd.com/dave/list/favorites/",
+      origin: "letterboxd",
+      public: 1,
+      mine: 1,
+      count: 18,
+      warning: null,
+      description: "",
+    },
+    {
+      id: "list-imdb",
+      name: "IMDb Top Picks",
+      source: "https://www.imdb.com/list/ls123456/",
+      origin: "imdb",
+      public: 0,
+      mine: 1,
+      count: 5,
+      warning: null,
+      description: "",
+    },
+  ];
+  await page.route("**/account/__data.json*", async (route) => {
+    const response = await route.fetch();
+    const payload = await response.json();
+    const data = [
+      {
+        lists: 1,
+        providers: 2,
+        country: 3,
+        email: 4,
+        live: 5,
+      },
+      accountLists.map((_, idx) => 6 + idx),
+      [6 + accountLists.length],
+      "DE",
+      "test@example.com",
+      false,
+    ];
+    const listIndices = [];
+    for (const item of accountLists) {
+      const obj = {
+        id: data.push(item.id) - 1,
+        name: data.push(item.name) - 1,
+        source: data.push(item.source) - 1,
+        origin: data.push(item.origin) - 1,
+        public: data.push(item.public) - 1,
+        mine: data.push(item.mine) - 1,
+        count: data.push(item.count) - 1,
+        warning: data.push(item.warning) - 1,
+        description: data.push(item.description) - 1,
+      };
+      listIndices.push(data.push(obj) - 1);
+    }
+    const providerIdx = data.push("Netflix") - 1;
+    data[1] = listIndices;
+    data[2] = [providerIdx];
+    payload.nodes[payload.nodes.length - 1] = {
+      type: "data",
+      data,
+      uses: {},
+    };
+    await route.fulfill({ response, json: payload });
+  });
+  await accountLink.click();
+  await page.waitForURL("**/account");
+  await page.getByRole("heading", { name: "Account", exact: true }).waitFor();
+  await page.getByText("test@example.com").waitFor();
+  await page.locator(".account-list-row").first().waitFor();
+  assert.equal(await page.locator(".account-list-row").count(), 2);
+  assert.equal(await page.locator(".account-list-row .source-logo.dots").count(), 1);
+  assert.equal(await page.locator(".account-list-row .source-logo.imdb").count(), 1);
+  const accountEntries = await page.evaluate(async () => {
+    const { agent } = await import("/src/lib/ui-test-bridge.js");
+    return agent
+      .snapshot()
+      .filter((x) => !x.offPage && !["more", "closed"].includes(x.component));
+  });
+  for (const e of accountEntries) assert.ok(e.label, e.component);
+  accountLists = accountLists.map((item) =>
+    item.id === "list-lb" ? { ...item, public: 0 } : item,
+  );
+  await page
+    .getByRole("button", { name: "Make private: Letterboxd Favorites" })
+    .click();
+  await page
+    .getByRole("button", { name: "Make public: Letterboxd Favorites" })
+    .waitFor();
+  assert.deepEqual(accountActions[0], { action: "share", id: "list-lb" });
+  accountLists = accountLists.filter((item) => item.id !== "list-imdb");
+  await page.getByRole("button", { name: "Remove IMDb Top Picks" }).click();
+  await page.getByRole("button", { name: "Confirm removal" }).click();
+  await page.waitForFunction(
+    () => document.querySelectorAll(".account-list-row").length === 1,
+  );
+  assert.deepEqual(accountActions[1], { action: "remove", id: "list-imdb" });
+  await page.getByRole("button", { name: /Streaming providers/ }).click();
+  await page.getByRole("dialog").getByText("Streaming providers").waitFor();
+  await key("Escape");
   assert.deepEqual(errors, []);
-  console.log("UI, keyboard, OTP and agent checks passed");
+  console.log("UI, keyboard, OTP, account page and agent checks passed");
 } finally {
   await browser.close();
   localQuery(`DELETE FROM lists WHERE id='${listId}'`);

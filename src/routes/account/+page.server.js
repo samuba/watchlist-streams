@@ -1,0 +1,32 @@
+import { env } from "cloudflare:workers";
+import { identity } from "#lib/server/auth.js";
+import { countries } from "#lib/shared.js";
+import { readLists } from "#lib/server/lists.js";
+
+export async function load(event) {
+  const { cookies, setHeaders } = event;
+  setHeaders({ "cache-control": "private, no-store" });
+  const user = await identity(event);
+  const db = env?.DB;
+  const owner = user?.id || "";
+  let lists = [],
+    providers = null,
+    country = cookies.get("country");
+  if (db && user) {
+    lists = await readLists(db, owner, { onlyMine: true });
+    const preferences = await db
+      .prepare("select country,providers from preferences where owner=?")
+      .bind(owner)
+      .first();
+    country = preferences?.country || country;
+    providers = JSON.parse(preferences?.providers ?? "null");
+  }
+  country = countries.includes(country) ? country : "DE";
+  return {
+    lists,
+    providers,
+    country,
+    email: user?.email ?? null,
+    live: !!env?.TMDB_TOKEN,
+  };
+}

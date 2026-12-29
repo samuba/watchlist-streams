@@ -71,18 +71,13 @@
     Globe,
     Lock,
     ChevronRight,
-    LogOut,
   } from "@lucide/svelte";
-  import {
-    countries,
-    countryName,
-    flag,
-    offers,
-    providerName,
-  } from "#lib/shared.js";
+  import { countries, countryName, flag, offers } from "#lib/shared.js";
   import { filmList, modes, sorts } from "#lib/film-list.js";
   import { normalizeSearch, searchIndex } from "#lib/search.js";
   import icons from "#lib/icons.json";
+  import SourceLogo from "#lib/components/SourceLogo.svelte";
+  import ProviderDialog from "#lib/components/ProviderDialog.svelte";
   let { data } = $props();
   let query = $state(""),
     mode = $state("Streaming"),
@@ -109,59 +104,13 @@
   let records = $derived(data.films);
   let saved = $derived(data.providers);
   let selectedProviders = $derived(saved ? new Set(saved) : null);
-  let draft = $state([]),
-    catalogue = $state([]),
-    providerQuery = $state(""),
-    limit = $state(25),
-    catalogueStatus = $state("");
-  let choicesForCountry = $derived.by(() => {
-    const names = records.flatMap((f) => {
+  let providersOpen = $state(false);
+  let extraProviders = $derived(
+    records.flatMap((f) => {
       const o = offers(f, data.country);
       return [...o.included, ...o.paid];
-    });
-    const all = new Set([
-      ...Object.keys(icons),
-      ...names,
-      ...catalogue.map(providerName),
-    ]);
-    const popular = Object.keys(icons).slice(0, 8);
-    return [
-      ...new Set([
-        ...(saved ?? []),
-        ...popular,
-        ...Array.from(all).sort((a, b) => a.localeCompare(b)),
-      ]),
-    ];
-  });
-  let matches = $derived(
-    choicesForCountry.filter((name) =>
-      name.toLowerCase().includes(providerQuery.trim().toLowerCase()),
-    ),
+    }),
   );
-  async function editProviders() {
-    draft = [...(saved ?? [])];
-    providerQuery = "";
-    limit = 25;
-    catalogue = [];
-    show("Streaming providers");
-    catalogueStatus = "Loading regional providers…";
-    try {
-      catalogue = await post({ action: "catalogue", country: data.country });
-      catalogueStatus = "";
-    } catch {
-      catalogueStatus =
-        "Regional directory unavailable. Showing popular and listed providers.";
-    }
-  }
-  function saveProviders() {
-    return run(async () => {
-      const providers = draft.length ? [...draft] : null;
-      await post({ action: "providers", country: data.country, providers });
-      saved = providers;
-      provider = "All providers";
-      close();
-    });
-  }
   let films = $derived(
     records.map((f, i) => ({
       ...f,
@@ -337,8 +286,7 @@
   }
   function accountAction(action) {
     return run(async () => {
-      if (action === "sign-out") await post({}, "/api/auth/sign-out");
-      else await post({ action, id: data.selected.id });
+      await post({ action, id: data.selected.id });
       close();
       reset();
       await goto(resolve("/" + (action === "share" ? location.search : "")), {
@@ -465,15 +413,21 @@
           "end",
         )}
       </Select>
-      <Button
-        class="auth"
-        onclick={() => {
-          adding = false;
-          show(data.email ? "Account" : "Sign in");
-        }}
-      >
-        {#if data.email}<UserRound size={17} />Account{:else}Sign in{/if}
-      </Button>
+      {#if data.email}
+        <a class="auth" href={resolve("/account")}>
+          <UserRound size={17} />Account
+        </a>
+      {:else}
+        <Button
+          class="auth"
+          onclick={() => {
+            adding = false;
+            show("Sign in");
+          }}
+        >
+          Sign in
+        </Button>
+      {/if}
     </div>
   </div>
 </header>
@@ -485,25 +439,41 @@
       <Button class="primary" onclick={add}><Plus size={19} /> Add list</Button>
     </div>
   {:else}
-    <div class="flex items-center justify-between gap-3">
-      <div class="min-w-0">
-        <Select value={data.selected.id} onValueChange={choose}>
-          <SelectTrigger class="heading" aria-label="Watchlist">
-            <h1>{data.selected.name}</h1>
-            <span class="count">
-              {films.length} films
-            </span>
-          </SelectTrigger>
-          {@render options(
-            data.lists.map((l) => ({
-              value: l.id,
-              label: l.name + (l.public ? "" : " · Private"),
-            })),
-            "start",
-          )}
-        </Select>
+    <div class="list-head">
+      <Select value={data.selected.id} onValueChange={choose}>
+        <SelectTrigger class="heading" aria-label="Watchlist">
+          {#if data.selected.origin}
+            <SourceLogo origin={data.selected.origin} size="heading" />
+          {/if}
+          <h1>{data.selected.name}</h1>
+        </SelectTrigger>
+        {@render options(
+          data.lists.map((l) => ({
+            value: l.id,
+            label: l.name + (l.public ? "" : " · Private"),
+          })),
+          "start",
+        )}
+      </Select>
+      <div class="list-bar">
+        <div class="list-meta">
+          <span class="count">
+            {films.length} {films.length === 1 ? "film" : "films"}
+          </span>
+          {#if data.selected.mine}
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <Button
+              class="manage"
+              onclick={() => show("Manage list")}
+            >
+              {#if data.selected.public}<Globe size={14} />Public{:else}<Lock
+                  size={14}
+                />Private{/if} · Manage list
+            </Button>
+          {/if}
+        </div>
+        <Button class="primary" onclick={add}><Plus size={19} /> Add list</Button>
       </div>
-      <Button class="primary" onclick={add}><Plus size={19} /> Add list</Button>
     </div>
     {#if data.selected.description}
       <div class="list-about">
@@ -520,14 +490,6 @@
         {/if}
       </div>
     {/if}
-    {#if data.selected.mine}<Button
-        class="manage"
-        onclick={() => show("Manage list")}
-      >
-        {#if data.selected.public}<Globe size={14} />Public{:else}<Lock
-            size={14}
-          />Private{/if} · Manage list
-      </Button>{/if}
     <div class="toolbar">
       <div class="flex items-center gap-2">
         <SegmentedControl
@@ -577,7 +539,10 @@
       </div>
     </div>
     {#if saved}
-      <Button class="mb-5 text-sm text-emerald-300" onclick={editProviders}>
+      <Button
+        class="mb-5 text-sm text-emerald-300"
+        onclick={() => (providersOpen = true)}
+      >
         {saved.length} selected {saved.length === 1 ? "provider" : "providers"} ·
         Edit
       </Button>
@@ -739,74 +704,6 @@
               : "Sign in"}
         </Button>
       </form>
-    {:else if modal === "Account"}<p>{data.email}</p>
-      <Button class="option my-3" onclick={editProviders}>
-        Streaming providers <span
-          class="flex items-center gap-1 text-sm text-emerald-300"
-        >
-          {saved ? saved.length + " selected" : "All"}
-          <ChevronRight size={16} />
-        </span>
-      </Button>
-      <Button class="option" onclick={() => accountAction("sign-out")}>
-        <LogOut size={17} /> Sign out
-      </Button>
-    {:else if modal === "Streaming providers"}
-      <p>
-        Choose the services you use for streaming, rentals and purchases. Leave
-        all unchecked to see every provider.
-      </p>
-      <Input
-        class="entry mt-4"
-        aria-label="Search providers"
-        placeholder="Search providers"
-        bind:value={providerQuery}
-        onValueChange={() => (limit = 25)}
-      />
-      <div class="flex items-center justify-between py-3 text-sm">
-        <span>
-          {draft.length ? draft.length + " selected" : "All providers"}
-        </span>
-        <Button
-          class="text-emerald-300 disabled:opacity-40"
-          disabled={!draft.length}
-          onclick={() => (draft = [])}
-        >
-          Clear selection
-        </Button>
-      </div>
-      <div class="provider-list">
-        {#each matches.slice(0, limit) as name (name)}
-          <label>
-            <Checkbox
-              class="share"
-              aria-label={name}
-              checked={draft.includes(name)}
-              onCheckedChange={(checked) =>
-                (draft = checked
-                  ? [...draft, name]
-                  : draft.filter((n) => n !== name))}
-            >
-              <CheckboxIndicator><Check size={14} /></CheckboxIndicator>
-            </Checkbox>
-            <span aria-hidden="true">{@render icon(name)}</span>{name}
-          </label>
-        {:else}<p class="p-3">No matching providers.</p>{/each}
-        {#if matches.length > limit}<Button
-            class="option"
-            onclick={() => (limit += 40)}
-          >
-            Show more providers
-          </Button>{/if}
-      </div>
-      {#if catalogueStatus}<p class="mt-2">{catalogueStatus}</p>{/if}
-      <Button
-        disabled={busy}
-        class="primary mt-4 w-full justify-center"
-        onclick={saveProviders}
-      >
-        {busy ? "Saving…" : "Save preferences"}
-      </Button>
     {:else if modal === "Manage list" && data.selected}
       <p>{data.selected.name}</p>
       <Button
@@ -1040,3 +937,13 @@
     {#if message}<p class="notice" role="alert">{message}</p>{/if}
   </DialogContent>
 </Dialog>
+<ProviderDialog
+  bind:open={providersOpen}
+  country={data.country}
+  {saved}
+  {extraProviders}
+  onSaved={(providers) => {
+    saved = providers;
+    provider = "All providers";
+  }}
+/>
