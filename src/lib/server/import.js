@@ -3,7 +3,9 @@ import { findAll, textContent } from "domutils";
 import { imdbDescription, letterboxdDescription } from "#lib/description.js";
 const invalidSource =
   "Paste a public Letterboxd or IMDb list or watchlist URL.";
-export function parseSource(value) {
+const letterboxdListPath =
+  /^\/[\w-]+\/(?:watchlist|list\/(?:[\w-]+|filmlist:\d+))\/$/;
+function readHttpUrl(value) {
   let url;
   try {
     url = new URL(String(value).trim());
@@ -17,12 +19,25 @@ export function parseSource(value) {
     url.port
   )
     throw Error(invalidSource);
-  const host = url.hostname.replace(/^(www|m)\./, "");
-  const path = url.pathname.replace(/\/+$/, "") + "/";
-  if (
-    host === "letterboxd.com" &&
-    /^\/[\w-]+\/(?:watchlist|list\/[\w-]+)\/$/.test(path)
-  )
+  return url;
+}
+function sourcePath(url) {
+  let path;
+  try {
+    path = decodeURIComponent(url.pathname);
+  } catch {
+    throw Error(invalidSource);
+  }
+  return path.replace(/\/+$/, "") + "/";
+}
+function sourceHost(url) {
+  return url.hostname.replace(/^(www|m)\./, "");
+}
+export function parseSource(value) {
+  const url = readHttpUrl(value);
+  const host = sourceHost(url);
+  const path = sourcePath(url);
+  if (host === "letterboxd.com" && letterboxdListPath.test(path))
     return "https://letterboxd.com" + path;
   if (host === "imdb.com") {
     const canonical = path.replace(/^\/[a-z]{2}(?:-[a-z]{2})?\//i, "/");
@@ -34,6 +49,61 @@ export function parseSource(value) {
       return "https://www.imdb.com" + canonical;
   }
   throw Error(invalidSource);
+}
+function parseLetterboxdShort(value) {
+  const url = readHttpUrl(value);
+  const path = sourcePath(url);
+  if (sourceHost(url) === "boxd.it" && /^\/[A-Za-z0-9]+\/$/.test(path))
+    return "https://boxd.it" + path.slice(0, -1);
+  return "";
+}
+async function followLetterboxdShort(url, hops = 0) {
+  if (hops >= 3) throw Error(invalidSource);
+  const r = await fetch(url, {
+    redirect: "manual",
+    signal: AbortSignal.timeout(10000),
+    headers: { "Accept-Language": "en-US" },
+  });
+  if (
+    [301, 302, 303, 307, 308].includes(r.status) &&
+    r.headers.has("location")
+  ) {
+    let target;
+    try {
+      target = new URL(r.headers.get("location"), url);
+    } catch {
+      throw Error(invalidSource);
+    }
+    let short = "";
+    try {
+      short = parseLetterboxdShort(target.href);
+    } catch {
+      throw Error(invalidSource);
+    }
+    if (short) return followLetterboxdShort(short, hops + 1);
+    try {
+      return parseSource(target.href);
+    } catch {
+      throw Error(invalidSource);
+    }
+  }
+  throw Error(
+    "This public page could not be read. Try a direct list URL or import its CSV export.",
+  );
+}
+export async function resolveSource(value) {
+  try {
+    return parseSource(value);
+  } catch (error) {
+    let short = "";
+    try {
+      short = parseLetterboxdShort(value);
+    } catch {
+      throw error;
+    }
+    if (!short) throw error;
+    return followLetterboxdShort(short);
+  }
 }
 export async function page(url, redirects = 0) {
   const r = await fetch(url, {
@@ -264,7 +334,7 @@ export function readList(html, source) {
   };
 }
 export async function importUrl(value) {
-  const source = parseSource(value);
+  const source = await resolveSource(value);
   let items = [],
     name,
     sourceOwner,

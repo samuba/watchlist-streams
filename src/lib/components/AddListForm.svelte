@@ -115,7 +115,8 @@
     </FileInput>
   {:else}
     <p class="form-hint">
-      Paste a link to a public Letterboxd or IMDb list or watchlist.
+      Paste a link to a public Letterboxd or IMDb list or watchlist, including
+      Letterboxd short links.
     </p>
     <Field>
       <FieldLabel class="sr-only">List URL</FieldLabel>

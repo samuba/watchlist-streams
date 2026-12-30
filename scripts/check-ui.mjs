@@ -40,7 +40,7 @@ try {
   const listName =
     "Test watchlist with a very long title that stays readable without being truncated on narrower screens";
   localQuery(
-    `INSERT INTO lists(id, name, description, source, source_owner, public, items) VALUES ('${listId}', '${listName}', '${description.replaceAll("'", "''")}', 'https://letterboxd.com/dave/watchlist/', 'Dave Vis', 1, '${JSON.stringify(films).replaceAll("'", "''")}')`,
+    `INSERT INTO lists(id, name, description, source, source_owner, public, items) VALUES ('${listId}', '${listName}', '${description.replaceAll("'", "''")}', 'https://letterboxd.com/dave/list/test/', 'Dave Vis', 1, '${JSON.stringify(films).replaceAll("'", "''")}')`,
   );
   await page.route("**/posters/*.jpg", (route) =>
     route.fulfill({
@@ -53,6 +53,25 @@ try {
     timeout: 60000,
   });
   await waitForFilms(16);
+  const commentsUrl = origin + "/api/comments?id=" + listId;
+  assert.equal((await page.request.get(commentsUrl + "-missing")).status(), 404);
+  await page.route(commentsUrl, (route) =>
+    route.fulfill({ json: [{ author: "Sam", text: "A <great> pick!", date: "2d" }] }),
+  );
+  await byName("Comments").click();
+  await page.getByText("A <great> pick!", { exact: true }).waitFor();
+  assert.equal(
+    await page.getByRole("link", { name: "View discussion on Letterboxd" }).getAttribute("href"),
+    "https://letterboxd.com/dave/list/test/#comments",
+  );
+  await key("Escape");
+  await page.locator(".list-comment").waitFor({ state: "detached" });
+  await page.route(commentsUrl, (route) => route.fulfill({ status: 502 }));
+  await byName("Comments").click();
+  await page.getByText("Couldn’t load comments from Letterboxd.").waitFor();
+  await byName("Close").click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+
   const manifestHref = await page
     .locator('link[rel="manifest"]')
     .getAttribute("href");
@@ -402,6 +421,7 @@ try {
   });
   for (const e of entries) assert.ok(e.label, e.component);
   for (const label of [
+    "Comments",
     "Search films",
     "Watchlist",
     "Filter by provider",
@@ -639,7 +659,7 @@ try {
   });
   await page.unroute("**/api/library");
   await page.setViewportSize({ width: 1250, height: 800 });
-  const manageBtn = page.locator(".list-meta .manage");
+  const manageBtn = page.getByRole("button", { name: /Manage list/ });
   await manageBtn.waitFor();
   assert.equal(await page.locator(".filter-saved").isVisible(), false);
   await page.locator(".filter").click();
