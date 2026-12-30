@@ -1,5 +1,4 @@
 <script>
-  import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/svelte/menu";
   import FilmCredits from "#lib/components/FilmCredits.svelte";
   import {
     AlertDialog,
@@ -56,7 +55,6 @@
   import { fetchFilms } from "#lib/pages.js";
   import {
     ArrowLeft,
-    EllipsisVertical,
     ChevronDown,
     Search,
     Play,
@@ -160,20 +158,6 @@
     searchTerm ? films.filter((f) => f.search.includes(searchTerm)) : films,
   );
   let results = $derived(filmList(matchingFilms, mode, provider, sort));
-  function filmLinks(film) {
-    const title = encodeURIComponent(film.title);
-    return [
-      ["Letterboxd", film.slug
-        ? `https://letterboxd.com/film/${film.slug}/`
-        : `https://letterboxd.com/search/films/${title}/`],
-      ["IMDb", film.imdb
-        ? `https://www.imdb.com/title/${film.imdb}/`
-        : `https://www.imdb.com/find/?s=tt&q=${title}`],
-      ["TMDB", film.tmdb
-        ? `https://www.themoviedb.org/${film.kind || "movie"}/${film.tmdb}`
-        : `https://www.themoviedb.org/search?query=${title}`],
-    ];
-  }
   function runtimeLabel(minutes) {
     if (!minutes) return "";
     const hours = Math.floor(minutes / 60);
@@ -958,28 +942,6 @@
         <DialogClose class="mobile-control" aria-label="Back">
           <ArrowLeft size={20} />
         </DialogClose>
-        <Menu>
-          <MenuTrigger class="mobile-control" aria-label="More film options">
-            <EllipsisVertical size={20} strokeWidth={3} />
-          </MenuTrigger>
-          <MenuContent class="menu" align="end" sideOffset={6}>
-            {#each filmLinks(film) as [site, url] (site)}
-              <MenuItem value={site}>
-                {#snippet render({ props })}
-                  <a
-                    {...props}
-                    class="option"
-                    href={url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {site}<ArrowUpRight size={16} />
-                  </a>
-                {/snippet}
-              </MenuItem>
-            {/each}
-          </MenuContent>
-        </Menu>
       </div>
     {:else}
       <div class="flex items-center justify-between gap-4 mb-5">
@@ -1155,9 +1117,6 @@
                 .filter(Boolean)
                 .join(" · ")}
             </p>
-            {#if film.genres?.length}
-              <p class="film-genres">{film.genres.join(", ")}</p>
-            {/if}
             {#if film.directors?.length || film.year}
               <p class="film-director">
                 <span class="byline">
@@ -1194,12 +1153,17 @@
                 rel="noreferrer"
               >
                 <Play size={13} fill="currentColor" />
-                <span><span class="desktop-watch">Watch </span>trailer</span>
+                <span><span class="desktop-watch">Watch&nbsp;</span>trailer</span>
               </a>
               <span class="mobile-runtime">{runtimeLabel(film.runtime)}</span>
             </div>
-            {@render ratings(film, true)}
           </div>
+        </div>
+        <div class="film-scores">
+          {#if film.genres?.length}
+            <p class="film-genres">{film.genres.join(" · ")}</p>
+          {/if}
+          {@render ratings(film, true)}
         </div>
         <div class="film-plot">
           {#if film.tagline}<p class="tagline">{film.tagline}</p>{/if}

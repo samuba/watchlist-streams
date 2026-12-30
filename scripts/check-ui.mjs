@@ -419,6 +419,7 @@ try {
     return agent.snapshot().map((entry) => entry.label);
   });
   assert.ok(entriesInDialog.includes("Film information"));
+  assert.equal(await tab("Genres").count(), 0);
   await tab("Crew").click();
   await preview.getByText("Hans Zimmer").waitFor();
   const indicator = page.locator(".credit-indicator[data-visible]");
@@ -686,6 +687,9 @@ try {
           getComputedStyle(button).whiteSpace === "nowrap");
     }));
     assert.equal(await indicator.evaluate(el => getComputedStyle(el).transitionDuration), "0s");
+    const genres = await popup.locator(".film-genres").boundingBox();
+    const scores = await popup.locator(".film-genres + .ratings").boundingBox();
+    assert.ok(scores.y - (genres.y + genres.height) >= 10);
     const title = await popup.locator(".film-title").boundingBox();
     const poster = await popup.locator(".poster-trigger").boundingBox();
     assert.ok(Math.abs(title.x - (width * 29) / 768) < 1);
@@ -707,9 +711,7 @@ try {
     assert.match(await popup.locator(".mobile-runtime").innerText(), /\d+h/);
   }
   await page.setViewportSize({ width: 375, height: 800 });
-  await byName("More film options").click();
-  await page.getByRole("menuitem", { name: "TMDB" }).waitFor();
-  await key("Escape");
+  assert.equal(await byName("More film options").count(), 0);
   await byName("Back").click();
   await popup.waitFor({ state: "hidden" });
   await page.getByLabel("Change country").first().click();

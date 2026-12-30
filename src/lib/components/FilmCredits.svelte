@@ -36,7 +36,6 @@
         "Spoken languages": film.languages,
         "Alternative titles": film.alternativeTitles,
       },
-      Genres: { "": film.genres },
       Releases: releases,
     };
     return Object.entries(sections)
