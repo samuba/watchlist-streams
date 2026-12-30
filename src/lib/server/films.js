@@ -16,8 +16,11 @@ export async function nextMissingFilm(db, id, minOffset = 0) {
   if (!row) return null;
 
   const items = JSON.parse(row.items);
-  for (let start = minOffset; start < items.length; start += 90) {
-    const keys = items.slice(start, start + 90).map(key);
+  // New imports often have consecutive misses. Probe the cursor before reading ahead.
+  let start = minOffset;
+  while (start < items.length) {
+    const size = start === minOffset ? 1 : 90;
+    const keys = items.slice(start, start + size).map(key);
     const { results } = await db
       .prepare(
         `select key from films where key in (${keys.map(() => "?").join(",")})`,
@@ -30,6 +33,7 @@ export async function nextMissingFilm(db, id, minOffset = 0) {
       const idx = start + missing;
       return { idx, item: items[idx] };
     }
+    start += size;
   }
   return null;
 }
@@ -87,6 +91,18 @@ export async function hydrate(db, items, country) {
   }
   return items.map((f) => ({ ...f, ...byKey.get(key(f)) }));
 }
+
+export function saveFilm(db, filmKey, data) {
+  return db
+    .prepare(
+      `insert into films(key,data,updated) values(?,?,?)
+       on conflict(key) do update set data=excluded.data, updated=excluded.updated
+       where films.data is not excluded.data`,
+    )
+    .bind(filmKey, data, Date.now())
+    .run();
+}
+
 export async function updateFilms(db, items, env) {
   let failed = 0;
   await Promise.all(
@@ -95,12 +111,7 @@ export async function updateFilms(db, items, env) {
         const result = await lookup(f, env);
         delete result.title;
         if (!result.tmdb) throw Error("Missing metadata");
-        await db
-          .prepare(
-            "insert or replace into films(key,data,updated) values(?,?,?)",
-          )
-          .bind(key(f), JSON.stringify(result), Date.now())
-          .run();
+        await saveFilm(db, key(f), JSON.stringify(result));
       } catch {
         failed++;
       }

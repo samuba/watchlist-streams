@@ -28,7 +28,7 @@ export async function POST(event) {
     if (user)
       await db
         .prepare(
-          "insert into preferences(owner,country) values(?,?) on conflict(owner) do update set country=excluded.country",
+          "insert into preferences(owner,country) values(?,?) on conflict(owner) do update set country=excluded.country where preferences.country is not excluded.country",
         )
         .bind(user.id, b.country)
         .run();
@@ -63,7 +63,7 @@ export async function POST(event) {
       error(400, "Invalid provider selection.");
     await db
       .prepare(
-        "insert into preferences(owner,country,providers) values(?,?,?) on conflict(owner) do update set providers=excluded.providers",
+        "insert into preferences(owner,country,providers) values(?,?,?) on conflict(owner) do update set providers=excluded.providers where preferences.providers is not excluded.providers",
       )
       .bind(
         user.id,

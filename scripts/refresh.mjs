@@ -88,13 +88,15 @@ export async function runRefresh(options = {}) {
   const listedById = new Map(
     (listed.lists ?? []).map((list) => [list.id, list]),
   );
+  const saved = new Set();
   let failures = 0;
   log("Refreshing " + ids.length + (ids.length === 1 ? " list" : " lists"));
   for (let index = 0; index < ids.length; index++) {
     const id = ids[index];
     let info = { id, ...listedById.get(id) };
     try {
-      const first = await call({ id, offset: 0 });
+      const first = await call({ id, action: "snapshot" });
+      let items = first.items;
       info = {
         id,
         name: first.name ?? info.name,
@@ -138,7 +140,9 @@ export async function runRefresh(options = {}) {
             name: result.name,
             sourceOwner: result.sourceOwner || "",
           });
-          info.count = result.items.length;
+          items = result.items;
+          info.count = items.length;
+          info.name = result.name?.trim() || info.name;
           log(
             "Reloaded " +
               listLabel(info) +
@@ -162,22 +166,19 @@ export async function runRefresh(options = {}) {
         log("Finished " + listLabel(info));
         continue;
       }
-      for (let offset = 0; ; offset++) {
-        const page = await call({ id, offset });
-        info = {
-          ...info,
-          name: page.name ?? info.name,
-          public: page.public ?? info.public,
-          count: page.count ?? info.count,
-        };
-        if (!page.item) break;
-        const line = progressLine(info, offset + 1, info.count, page.item);
+      if (!Array.isArray(items))
+        throw Error("The deployed refresh endpoint needs list snapshot support");
+      for (const [offset, item] of items.entries()) {
+        const line = progressLine(info, offset + 1, info.count, item);
         log(line);
+        const filmKey = key(item);
+        if (saved.has(filmKey)) continue;
         try {
-          const film = await lookupFilm(page.item, { TMDB_TOKEN: token });
+          const film = await lookupFilm(item, { TMDB_TOKEN: token });
           delete film.title;
           if (!film.tmdb) throw Error("Missing metadata");
-          await call({ action: "film", key: key(page.item), film });
+          await call({ action: "film", key: filmKey, film });
+          saved.add(filmKey);
         } catch (error) {
           const reason = error?.message || "Lookup failed";
           if (error?.unmatched) logError("Unmatched " + line + ": " + reason);
@@ -186,7 +187,6 @@ export async function runRefresh(options = {}) {
             failures++;
           }
         }
-        if (!page.more) break;
       }
       log("Finished " + listLabel(info));
     } catch (e) {

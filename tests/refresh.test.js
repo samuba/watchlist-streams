@@ -66,8 +66,7 @@ test("refresh stores lookups from the runner and reloads list sources there", as
             ? "https://letterboxd.com/samuba/watchlist/"
             : null,
         count: items.length,
-        item: items[body.offset] || null,
-        more: body.offset + 1 < items.length,
+        items,
       }),
     );
   });
@@ -142,8 +141,7 @@ test("refresh replaces saved films with the current source list", async () => {
         name: "Watchlist",
         public: true,
         count: items.length,
-        item: items[body.offset] || null,
-        more: body.offset + 1 < items.length,
+        items,
       }),
     );
   });
@@ -210,8 +208,7 @@ test("refresh still replaces list membership when TMDB is not configured", async
       JSON.stringify({
         source: "https://letterboxd.com/samuba/watchlist/",
         count: items.length,
-        item: items[body.offset] || null,
-        more: body.offset + 1 < items.length,
+        items,
       }),
     );
   });
@@ -271,8 +268,7 @@ test("a blocked source keeps the saved list and records a warning", async () => 
       JSON.stringify({
         source: "https://letterboxd.com/samuba/watchlist/",
         count: 1,
-        item: { slug: "jackie-brown", title: "Jackie Brown" },
-        more: false,
+        items: [{ slug: "jackie-brown", title: "Jackie Brown" }],
       }),
     );
   });
@@ -345,8 +341,7 @@ test("refresh reads TMDB_API_KEY from the environment", async () => {
       JSON.stringify({
         source: null,
         count: 1,
-        item: { title: "Dune: Part Two", tmdb: 693134 },
-        more: false,
+        items: [{ title: "Dune: Part Two", tmdb: 693134 }],
       }),
     );
   });
@@ -429,8 +424,7 @@ test("refresh logs the current list, progress and public entries", async () => {
         name: list.name,
         public: list.public,
         count: list.items.length,
-        item: list.items[body.offset] || null,
-        more: body.offset + 1 < list.items.length,
+        items: list.items,
       }),
     );
   });
@@ -508,8 +502,7 @@ test("refresh logs lookup reasons and does not fail the run for unmatched titles
         name: "Watchlist",
         public: true,
         count: items.length,
-        item: items[body.offset] || null,
-        more: body.offset + 1 < items.length,
+        items,
       }),
     );
   });
@@ -543,4 +536,36 @@ test("refresh logs lookup reasons and does not fail the run for unmatched titles
   } finally {
     await server.close();
   }
+});
+
+test("refresh reads each list once and saves shared films once per run", async () => {
+  const snapshots = [];
+  const lookups = [];
+  const writes = [];
+  const items = Array.from({ length: 1000 }, (_, i) => ({ imdb: "tt" + i }));
+  const result = await runRefresh({
+    token: "test",
+    log: () => {},
+    lookup: async (item) => {
+      lookups.push(item.imdb);
+      return { tmdb: 1 };
+    },
+    fetch: async (_, { body }) => {
+      const request = JSON.parse(body);
+      if (request.action === "snapshot") {
+        snapshots.push(request.id);
+        return Response.json({ items, count: items.length });
+      }
+      if (request.action === "film") {
+        writes.push(request.key);
+        return Response.json({ saved: true });
+      }
+      assert.deepEqual(request, {});
+      return Response.json({ ids: ["one", "two"] });
+    },
+  });
+  assert.equal(result.failures, 0);
+  assert.deepEqual(snapshots, ["one", "two"]);
+  assert.deepEqual(lookups, items.map((item) => item.imdb));
+  assert.deepEqual(writes, lookups);
 });

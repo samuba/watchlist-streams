@@ -1,12 +1,9 @@
 import { env } from "cloudflare:workers";
 import { json, error } from "@sveltejs/kit";
-import { readPage } from "#lib/server/films.js";
+import { readPage, saveFilm } from "#lib/server/films.js";
 import { enqueueImport } from "#lib/server/importer.js";
 import { sanitizeDescription } from "#lib/description.js";
-import {
-  missingColumn,
-  missingDescriptionColumn,
-} from "#lib/server/lists.js";
+import { missingColumn, missingDescriptionColumn } from "#lib/server/lists.js";
 
 async function listMeta(db, id) {
   return db
@@ -60,11 +57,22 @@ export async function POST({ request }) {
       error(400, "Invalid film");
     const data = JSON.stringify(body.film);
     if (data.length > 200000) error(400, "Invalid film");
-    await db
-      .prepare("insert or replace into films(key,data,updated) values(?,?,?)")
-      .bind(body.key, data, Date.now())
-      .run();
+    await saveFilm(db, body.key, data);
     return json({ saved: true });
+  }
+  if (body.action === "snapshot") {
+    const row = await db
+      .prepare("select source, name, public, items from lists where id=?")
+      .bind(body.id)
+      .first();
+    if (!row) error(404, "List not found");
+    const items = JSON.parse(row.items);
+    return json({
+      ...row,
+      public: Boolean(row.public),
+      count: items.length,
+      items,
+    });
   }
   const meta = await listMeta(db, body.id);
   if (!meta) error(404, "List not found");
