@@ -2,20 +2,9 @@ import { filmKey } from "#lib/shared.js";
 import { rottenTomatoes } from "./rotten-tomatoes.js";
 import { directorLinks, letterboxdCredits } from "./directors.js";
 import { page } from "./import.js";
+import { fetchTMDB } from "./tmdb.js";
+export { fetchTMDB };
 export const key = filmKey;
-export async function fetchTMDB(token, path) {
-  const u = new URL("https://api.themoviedb.org/3/" + path);
-  const headers = {};
-  if (token.length === 32) u.searchParams.set("api_key", token);
-  else headers.Authorization = "Bearer " + token;
-  const r = await fetch(u, { headers, signal: AbortSignal.timeout(9000) });
-  if (!r.ok) {
-    const error = Error("TMDB returned " + r.status);
-    error.status = r.status;
-    throw error;
-  }
-  return r.json();
-}
 function unmatched(message) {
   const error = Error(message);
   error.unmatched = true;
@@ -281,13 +270,13 @@ export async function lookup(input, env) {
   }
   if (f.slug && !f.tmdb) await letterboxd("film/" + f.slug).catch(() => {});
   if (token) {
-    let kind = "movie";
+    let kind = f.kind === "tv" ? "tv" : "movie";
     let details = null;
     let invalidMovieId;
     if (f.tmdb) {
-      details = await loadDetails("movie", f.tmdb);
+      details = await loadDetails(kind, f.tmdb);
       if (!details) {
-        invalidMovieId = f.tmdb;
+        if (kind === "movie") invalidMovieId = f.tmdb;
         f.tmdb = undefined;
       }
     }

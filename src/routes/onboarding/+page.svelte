@@ -269,12 +269,13 @@
               <h2>Import your first list</h2>
               <div class="wizard-sources" aria-hidden="true">
                 <SourceLogo origin="letterboxd" size="sm" />
+                <SourceLogo origin="tmdb" size="sm" />
                 <SourceLogo origin="imdb" size="sm" />
               </div>
             </div>
             <p>
-              Add at least one watchlist from Letterboxd or IMDb. We’ll open it
-              right away.
+              Add at least one list or watchlist from Letterboxd, TMDB, or IMDb.
+              We’ll open it right away.
             </p>
           </div>
 

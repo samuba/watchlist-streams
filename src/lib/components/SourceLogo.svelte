@@ -18,4 +18,12 @@
   >
     IMDb
   </span>
+{:else if origin === "tmdb"}
+  <span
+    class={["source-logo tmdb", size === "heading" && "source-logo-heading"]}
+    title="TMDB"
+    aria-hidden="true"
+  >
+    TMDB
+  </span>
 {/if}

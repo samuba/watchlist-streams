@@ -420,3 +420,43 @@ test("offers falls back to a TV watch URL when a series has no region link", () 
     "https://www.themoviedb.org/movie/693134/watch?locale=DE",
   );
 });
+
+test("lookup uses the TV endpoint directly when a TMDB list item has kind tv", async (t) => {
+  const seen = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const href = String(url);
+    seen.push(href);
+    if (href.includes("/3/tv/1399?"))
+      return json({
+        id: 1399,
+        name: "Game of Thrones",
+        original_name: "Game of Thrones",
+        first_air_date: "2011-04-17",
+        episode_run_time: [57],
+        external_ids: { imdb_id: "tt0944947" },
+        "watch/providers": {
+          results: {
+            DE: {
+              link: "https://www.themoviedb.org/tv/1399/watch?locale=DE",
+              flatrate: [{ provider_name: "WOW" }],
+            },
+          },
+        },
+      });
+    if (href.includes("cinemeta.strem.io/meta/series/tt0944947"))
+      return json({ meta: { imdbRating: "9.2" } });
+    if (href.includes("rottentomatoes.com")) return new Response("");
+    throw Error("unexpected " + href);
+  });
+  const result = await lookup(
+    { tmdb: 1399, kind: "tv", title: "Game of Thrones", year: "2011" },
+    { TMDB_TOKEN: "test" },
+  );
+  assert.equal(result.kind, "tv");
+  assert.equal(result.tmdb, 1399);
+  assert.equal(result.imdb, "tt0944947");
+  assert.equal(
+    seen.some((u) => u.includes("/3/movie/1399")),
+    false,
+  );
+});

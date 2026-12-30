@@ -4,6 +4,7 @@ export { fetchTMDB, key, lookup } from "./lookup.js";
 const filmKeySql = `CASE
   WHEN json_extract(je.value, '$.slug') IS NOT NULL THEN 'lb:' || json_extract(je.value, '$.slug')
   WHEN json_extract(je.value, '$.imdb') IS NOT NULL THEN json_extract(je.value, '$.imdb')
+  WHEN json_extract(je.value, '$.tmdb') IS NOT NULL THEN 'tmdb:' || CASE WHEN json_extract(je.value, '$.kind') = 'tv' THEN 'tv' ELSE 'movie' END || ':' || json_extract(je.value, '$.tmdb')
   ELSE 'search:' || COALESCE(json_extract(je.value, '$.title'), '') || ':' || COALESCE(json_extract(je.value, '$.year'), '')
 END`;
 

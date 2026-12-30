@@ -150,7 +150,7 @@ export async function POST(event) {
   try {
     list = b.items
       ? { items: csvFilms(b.items), name: b.name || "Imported films" }
-      : await importUrl(b.value);
+      : await importUrl(b.value, { tmdbToken: env.TMDB_TOKEN });
   } catch (e) {
     return json({ message: e.message }, { status: 400 });
   }

@@ -51,6 +51,7 @@ export function listOrigin({ source, firstImdb, firstSlug }) {
   if (source) {
     if (/imdb\.com/i.test(source)) return "imdb";
     if (/letterboxd\.com/i.test(source)) return "letterboxd";
+    if (/themoviedb\.org/i.test(source)) return "tmdb";
   }
   if (firstImdb && !firstSlug) return "imdb";
   if (firstSlug && !firstImdb) return "letterboxd";

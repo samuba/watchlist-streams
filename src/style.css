@@ -221,7 +221,8 @@ h1,
 .source-logo-heading.dots i + i {
   margin-left: -3px;
 }
-.source-logo-heading.imdb {
+.source-logo-heading.imdb,
+.source-logo-heading.tmdb {
   margin-top: 7px;
   font-size: 12px;
   line-height: 19px;
@@ -677,6 +678,14 @@ h1,
   color: #121212;
   font: bold 10px/14px Arial;
   letter-spacing: -0.55px;
+  border-radius: 3px;
+  padding: 0 3px;
+}
+.tmdb {
+  background: linear-gradient(90deg, #90cea1, #01b4e4);
+  color: #0d253f;
+  font: bold 10px/14px Arial;
+  letter-spacing: -0.4px;
   border-radius: 3px;
   padding: 0 3px;
 }
@@ -1544,7 +1553,8 @@ input {
   .source-logo-heading.dots {
     margin-top: 6px;
   }
-  .source-logo-heading.imdb {
+  .source-logo-heading.imdb,
+  .source-logo-heading.tmdb {
     margin-top: 4px;
   }
   .primary {

@@ -16,7 +16,10 @@ export function listLabel(list) {
 export function filmKey(f) {
   return f.slug
     ? "lb:" + f.slug
-    : f.imdb || "search:" + f.title + ":" + (f.year || "");
+    : f.imdb ||
+        (f.tmdb
+          ? "tmdb:" + (f.kind === "tv" ? "tv" : "movie") + ":" + f.tmdb
+          : "search:" + f.title + ":" + (f.year || ""));
 }
 export function offers(f, c, selected = null) {
   const r = f.regions?.[c] || {};

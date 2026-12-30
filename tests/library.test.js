@@ -18,7 +18,7 @@ import {
   presentSavedList,
   removeFilm,
 } from "../src/lib/server/lists.js";
-import { offers } from "../src/lib/shared.js";
+import { filmKey, offers } from "../src/lib/shared.js";
 
 test("accepts direct public list and watchlist links only", () => {
   for (const [url, normalized] of [
@@ -46,6 +46,14 @@ test("accepts direct public list and watchlist links only", () => {
       "https://imdb.com/de-DE/user/ur1234567/watchlist",
       "https://www.imdb.com/user/ur1234567/watchlist/",
     ],
+    [
+      "https://www.themoviedb.org/list/8215403-imdb-top-250?language=de-DE",
+      "https://www.themoviedb.org/list/8215403",
+    ],
+    [
+      "https://themoviedb.org/list/50941077760ee35e1500000c/",
+      "https://www.themoviedb.org/list/50941077760ee35e1500000c",
+    ],
   ])
     assert.equal(parseSource(url), normalized);
   for (const url of [
@@ -57,6 +65,11 @@ test("accepts direct public list and watchlist links only", () => {
     "https://www.imdb.com/user/p./watchlist/",
     "ftp://imdb.com/list/ls123",
     "https://boxd.it/jq61y",
+    "https://www.themoviedb.org/u/dave/watchlist",
+    "https://www.themoviedb.org/movie/550",
+    "https://www.themoviedb.org/list/",
+    "https://www.themoviedb.org/list/not-an-id",
+    "https://themoviedb.org.example.org/list/123",
   ])
     assert.throws(() => parseSource(url));
 });
@@ -122,11 +135,11 @@ test("rejects Letterboxd short URLs that do not open a list", async (t) => {
   });
   await assert.rejects(
     resolveSource("https://boxd.it/1Y6"),
-    /Letterboxd or IMDb/,
+    /Letterboxd, TMDB, or IMDb/,
   );
   await assert.rejects(
     resolveSource("https://boxd.it/offsite"),
-    /Letterboxd or IMDb/,
+    /Letterboxd, TMDB, or IMDb/,
   );
 });
 
@@ -410,6 +423,12 @@ test("detects IMDb and Letterboxd list origins from source URLs or CSV items", (
     listOrigin({ source: "https://www.imdb.com/list/ls123/" }),
     "imdb",
   );
+  assert.equal(
+    listOrigin({ source: "https://www.themoviedb.org/list/8215403" }),
+    "tmdb",
+  );
+  assert.equal(filmKey({ tmdb: 550, kind: "movie", title: "Fight Club" }), "tmdb:movie:550");
+  assert.equal(filmKey({ tmdb: 1399, kind: "tv", title: "Game of Thrones" }), "tmdb:tv:1399");
   assert.equal(listOrigin({ source: null, firstImdb: "tt0111161" }), "imdb");
   assert.equal(
     listOrigin({ source: null, firstSlug: "the-shawshank-redemption" }),
@@ -455,5 +474,102 @@ test("removes one CSV film when the saved index still matches", () => {
   assert.throws(
     () => removeFilm(items, { index: 9, title: "Heat" }),
     /Film not found/,
+  );
+});
+
+test("imports a paginated TMDB list with movies and TV shows", async (t) => {
+  const seenUrls = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const href = String(url);
+    seenUrls.push(href);
+    assert.equal(init.headers.Authorization, "Bearer test-read-token");
+    if (href.includes("/3/list/8215403?") && href.includes("page=1"))
+      return new Response(
+        JSON.stringify({
+          name: "Favorites",
+          created_by: "cinephile",
+          description: "Line one\n\nLine two",
+          total_pages: 2,
+          items: [
+            {
+              id: 550,
+              media_type: "movie",
+              title: "Fight Club",
+              release_date: "1999-10-15",
+            },
+            {
+              id: 999,
+              media_type: "person",
+              name: "Ignored Person",
+            },
+          ],
+        }),
+        { headers: { "content-type": "application/json" } },
+      );
+    if (href.includes("/3/list/8215403?") && href.includes("page=2"))
+      return new Response(
+        JSON.stringify({
+          total_pages: 2,
+          items: [
+            {
+              id: 1399,
+              media_type: "tv",
+              name: "Game of Thrones",
+              first_air_date: "2011-04-17",
+            },
+            {
+              id: 550,
+              media_type: "movie",
+              title: "Fight Club",
+              release_date: "1999-10-15",
+            },
+          ],
+        }),
+        { headers: { "content-type": "application/json" } },
+      );
+    throw Error("unexpected fetch " + href);
+  });
+  const result = await importUrl(
+    "https://www.themoviedb.org/list/8215403-favorites?language=de-DE",
+    { tmdbToken: "test-read-token" },
+  );
+  assert.deepEqual(result, {
+    source: "https://www.themoviedb.org/list/8215403",
+    name: "Favorites",
+    sourceOwner: "cinephile",
+    description: "<p>Line one</p><p>Line two</p>",
+    items: [
+      { tmdb: 550, kind: "movie", title: "Fight Club", year: "1999" },
+      { tmdb: 1399, kind: "tv", title: "Game of Thrones", year: "2011" },
+    ],
+  });
+  assert.equal(seenUrls.length, 2);
+});
+
+test("TMDB list import validates token, visibility, and page limits", async (t) => {
+  await assert.rejects(
+    importUrl("https://www.themoviedb.org/list/8215403"),
+    /TMDB is not configured/,
+  );
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(JSON.stringify({ status_code: 34 }), { status: 404 }),
+  );
+  await assert.rejects(
+    importUrl("https://www.themoviedb.org/list/8215403", { tmdbToken: "tok" }),
+    /not found or is private/,
+  );
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () =>
+      new Response(JSON.stringify({ name: "Huge", total_pages: 41, items: [] }), {
+        headers: { "content-type": "application/json" },
+      }),
+  );
+  await assert.rejects(
+    importUrl("https://www.themoviedb.org/list/8215403", { tmdbToken: "tok" }),
+    /exceeds 40 pages/,
   );
 });

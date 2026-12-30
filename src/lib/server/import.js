@@ -1,8 +1,13 @@
 import { parseDocument } from "htmlparser2";
 import { findAll, textContent } from "domutils";
-import { imdbDescription, letterboxdDescription } from "#lib/description.js";
+import {
+  imdbDescription,
+  letterboxdDescription,
+  sanitizeDescription,
+} from "#lib/description.js";
+import { fetchTMDB } from "./tmdb.js";
 const invalidSource =
-  "Paste a public Letterboxd or IMDb list or watchlist URL.";
+  "Paste a public Letterboxd, TMDB, or IMDb list or watchlist URL.";
 const letterboxdListPath =
   /^\/[\w-]+\/(?:watchlist|list\/(?:[\w-]+|filmlist:\d+))\/$/;
 function readHttpUrl(value) {
@@ -47,6 +52,10 @@ export function parseSource(value) {
       )
     )
       return "https://www.imdb.com" + canonical;
+  }
+  if (host === "themoviedb.org") {
+    const match = path.match(/^\/list\/(\d+|[a-f0-9]{24})(?:-[^/]+)?\/$/i);
+    if (match) return "https://www.themoviedb.org/list/" + match[1].toLowerCase();
   }
   throw Error(invalidSource);
 }
@@ -346,8 +355,102 @@ export function readList(html, source) {
     description: letterboxdDescription(html),
   };
 }
-export async function importUrl(value) {
+const maxTmdbPages = 40;
+
+function tmdbListId(source) {
+  return (
+    source.match(/^https:\/\/www\.themoviedb\.org\/list\/(\d+|[a-f0-9]{24})$/i)?.[1] ||
+    ""
+  );
+}
+
+function tmdbError(error) {
+  if (error?.status === 404)
+    return Error("This TMDB list was not found or is private.");
+  if (error?.status === 401) return Error("TMDB API authentication failed.");
+  if (error?.status === 429)
+    return Error("TMDB rate limit reached. Please try again shortly.");
+  return Error("Could not read this TMDB list. Check that it’s public.");
+}
+
+async function importTmdbList(source, options = {}) {
+  const id = tmdbListId(source);
+  const token = options.tmdbToken?.trim();
+  if (!token) throw Error("TMDB is not configured on this server.");
+  const readPage = async (pageNum) => {
+    try {
+      return await fetchTMDB(
+        token,
+        "list/" + id + "?language=en-US&page=" + pageNum,
+      );
+    } catch (error) {
+      throw tmdbError(error);
+    }
+  };
+  const first = await readPage(1);
+  const totalPages = Math.max(1, Number(first.total_pages) || 1);
+  if (totalPages > maxTmdbPages)
+    throw Error(
+      `This TMDB list exceeds ${maxTmdbPages} pages (${maxTmdbPages * 20} titles).`,
+    );
+  const pages = [first];
+  for (let p = 2; p <= totalPages; p += 5) {
+    const batch = [];
+    for (let next = p; next < p + 5 && next <= totalPages; next++)
+      batch.push(readPage(next));
+    pages.push(...(await Promise.all(batch)));
+  }
+  const seen = new Map();
+  for (const data of pages) {
+    for (const entry of data.items ?? data.results ?? []) {
+      if (
+        entry?.media_type &&
+        entry.media_type !== "movie" &&
+        entry.media_type !== "tv"
+      )
+        continue;
+      const kind = entry?.media_type === "tv" ? "tv" : "movie";
+      const tmdb = Number(entry?.id);
+      if (!Number.isSafeInteger(tmdb) || tmdb <= 0) continue;
+      const title = String(
+        kind === "tv"
+          ? entry.name || entry.original_name || ""
+          : entry.title || entry.original_title || "",
+      ).trim();
+      if (!title) continue;
+      const date = kind === "tv" ? entry.first_air_date : entry.release_date;
+      const year = /^\d{4}/.test(date || "") ? date.slice(0, 4) : undefined;
+      const dedupeKey = kind + ":" + tmdb;
+      if (!seen.has(dedupeKey))
+        seen.set(dedupeKey, {
+          tmdb,
+          kind,
+          title,
+          ...(year ? { year } : {}),
+        });
+    }
+  }
+  const items = [...seen.values()];
+  if (!items.length)
+    throw Error("No films were found in this TMDB list.");
+  const owner =
+    typeof first.created_by === "string"
+      ? first.created_by.trim()
+      : String(
+          first.created_by?.name || first.created_by?.username || "",
+        ).trim();
+  return {
+    items,
+    name: String(first.name || "").trim() || "TMDB List",
+    sourceOwner: owner,
+    source,
+    description: sanitizeDescription(first.description || ""),
+  };
+}
+
+export async function importUrl(value, options = {}) {
   const source = await resolveSource(value);
+  if (tmdbListId(source)) return importTmdbList(source, options);
   let items = [],
     name,
     sourceOwner,

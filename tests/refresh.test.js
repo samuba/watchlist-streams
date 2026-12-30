@@ -96,7 +96,7 @@ test("refresh stores lookups from the runner and reloads list sources there", as
     assert.equal(sources[0].sourceOwner, "samuba");
     assert.deepEqual(
       films.map((entry) => entry.key),
-      ["search:Dune: Part Two:", "lb:jackie-brown", "lb:source-code"],
+      ["tmdb:movie:693134", "lb:jackie-brown", "lb:source-code"],
     );
     assert.equal(warnings.length, 0);
   } finally {

@@ -119,7 +119,7 @@ export async function runRefresh(options = {}) {
           let lastError;
           for (let attempt = 0; attempt < 3; attempt++) {
             try {
-              result = await loadSource(first.source);
+              result = await loadSource(first.source, { tmdbToken: token });
               lastError = null;
               break;
             } catch (error) {
