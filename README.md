@@ -14,6 +14,8 @@ In **Add list → URL**, paste a public Letterboxd or IMDb list or watchlist lin
 
 When a Letterboxd or IMDb list has a description, it appears under the list name. Formatting such as italics, links and line breaks is kept. Longer descriptions show the first four lines, with **Show more** to read the rest. The next source refresh updates the saved description.
 
+For Letterboxd lists imported by URL, select **Comments** beside the film count to read the public discussion. The dialog loads comments when opened and links to the full discussion on Letterboxd, including when Letterboxd blocks the request. Watchlists and CSV imports do not have a discussion link.
+
 Imports support up to 3,000 films per list, 20 list pages and 50 saved lists per account. Film lookups run in the background on Cloudflare via a Durable Object (`ListImporter`), so you can close the browser tab after adding a list. If any films remain unchecked on an existing list, signed-in users can trigger **Check remaining films** to resume background lookups, and the daily refresh also checks all lists. TMDB matches by film ID where possible, then by title and year. Matches can be ambiguous. Missing ratings appear as dashes. IMDb ratings come from Cinemeta or the supplied CSV, and Letterboxd ratings from public film pages. Rotten Tomatoes critics and audience scores come from public film pages matched by title and year. If no unique match is found, the score links to a Rotten Tomatoes search. Availability comes from [JustWatch via TMDB](https://developer.themoviedb.org/reference/movie-watch-providers). Provider links open TMDB’s regional watch page. Offers can change between checks.
 
 ## Local development

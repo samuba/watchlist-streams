@@ -613,6 +613,19 @@ footer,
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
+.list-comment {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 14px;
+}
+.list-comment strong {
+  color: white;
+  margin-right: 8px;
+}
+.list-comment p {
+  white-space: pre-wrap;
+  margin-top: 4px;
+}
 .list-notes.clamp {
   display: -webkit-box;
   -webkit-box-orient: vertical;
