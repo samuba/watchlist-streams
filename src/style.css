@@ -1038,6 +1038,9 @@ input {
   .movies:not(.rows) {
     --columns: var(--mobile-columns);
   }
+  .movies.single-mobile-column:not(.rows) {
+    grid-template-columns: 80vw;
+  }
   .brand {
     font-size: 18px;
   }

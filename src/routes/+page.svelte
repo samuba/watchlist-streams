@@ -831,7 +831,7 @@
         {data.selected.warning || message}
       </p>{/if}
     <section
-      class={["movies", { rows }]}
+      class={["movies", { rows, "single-mobile-column": posterCounts.mobile === "1" }]}
       style:--mobile-columns={posterCounts.mobile}
       style:--desktop-columns={posterCounts.desktop}
     >

@@ -259,6 +259,15 @@ try {
     assert.equal(await page.getByRole("option").count(), 4);
     await page.getByRole("option", { name: count + " per row" }).click();
     await checkColumns(count);
+    if (count === 1) {
+      for (const width of [320, 760, 375]) {
+        await page.setViewportSize({ width, height: 800 });
+        const poster = await page.locator(".movie .poster").first().boundingBox();
+        assert.ok(Math.abs(poster.width - width * 0.8) < 1);
+        assert.ok(Math.abs(poster.x - width * 0.1) < 1);
+        assert.ok(Math.abs(poster.height - poster.width * 1.5) < 1);
+      }
+    }
   }
   await page.setViewportSize({ width: 320, height: 800 });
   assert.ok(
