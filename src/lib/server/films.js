@@ -10,17 +10,28 @@ END`;
 
 export async function nextMissingFilm(db, id, minOffset = 0) {
   const row = await db
-    .prepare(
-      `select cast(je.key as integer) as idx, je.value as item
-       from lists l, json_each(l.items) je
-       left join films f on f.key = ${filmKeySql}
-       where l.id = ? and cast(je.key as integer) >= ? and f.key is null
-       order by cast(je.key as integer)
-       limit 1`,
-    )
-    .bind(id, minOffset)
+    .prepare("select items from lists where id=?")
+    .bind(id)
     .first();
-  return row ? { idx: row.idx, item: JSON.parse(row.item) } : null;
+  if (!row) return null;
+
+  const items = JSON.parse(row.items);
+  for (let start = minOffset; start < items.length; start += 90) {
+    const keys = items.slice(start, start + 90).map(key);
+    const { results } = await db
+      .prepare(
+        `select key from films where key in (${keys.map(() => "?").join(",")})`,
+      )
+      .bind(...keys)
+      .all();
+    const loaded = new Set(results.map((film) => film.key));
+    const missing = keys.findIndex((k) => !loaded.has(k));
+    if (missing !== -1) {
+      const idx = start + missing;
+      return { idx, item: items[idx] };
+    }
+  }
+  return null;
 }
 
 export async function listProgress(db, id) {
@@ -40,17 +51,19 @@ export async function listProgress(db, id) {
 }
 
 export async function readPage(db, id, offset, limit, owner = null) {
+  // json_each bills a full list scan even for a single-film refresh.
+  const paths = Array.from({ length: limit }, (_, i) => `$[${offset + i}]`);
+  const extract = `json_extract(items, ${paths.map(() => "?").join(",")})`;
   const row = await db
     .prepare(
-      `select (
-    select json_group_array(json(value)) from (
-      select value from json_each(lists.items) order by key limit ? offset ?
+      `select ${extract} as items from lists where id=? and ${owner ? "owner=?" : "public=1"}`,
     )
-  ) as items from lists where id=? and ${owner ? "owner=?" : "public=1"}`,
-    )
-    .bind(limit, offset, id, ...(owner ? [owner] : []))
+    .bind(...paths, id, ...(owner ? [owner] : []))
     .first();
-  return row ? JSON.parse(row.items) : null;
+  if (!row) return null;
+  // SQLite returns one value for a single path and a null-padded array for multiple paths.
+  const items = JSON.parse(row.items);
+  return (limit === 1 ? [items] : items).filter((item) => item !== null);
 }
 
 export async function hydrate(db, items, country) {
