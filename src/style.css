@@ -996,11 +996,8 @@ footer a {
   }
   .film-close {
     position: fixed;
-    top: max(10px, env(safe-area-inset-top));
-    left: calc(var(--inset-left) - 4px);
-  }
-  .film-close:has(+ .film-backdrop:not([hidden])) {
-    top: max(env(safe-area-inset-top), min(23.44vw, 19svh) - 16px);
+    top: calc(env(safe-area-inset-top) + 16px);
+    left: calc(env(safe-area-inset-left) + 16px);
   }
   .film-close .mobile-control {
     display: grid;
@@ -1027,7 +1024,7 @@ footer a {
   }
   .film-popup .film-summary {
     display: block;
-    padding-top: calc(max(10px, env(safe-area-inset-top)) + 48px);
+    padding-top: calc(env(safe-area-inset-top) + 64px);
   }
   .film-backdrop:not([hidden]) + .film-summary {
     margin-top: 0;

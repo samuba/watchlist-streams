@@ -476,6 +476,8 @@ try {
   );
   const back = byName("Back");
   const initialBack = await back.boundingBox();
+  assert.equal(initialBack.x, 16);
+  assert.equal(initialBack.y, 16);
   await cast.click();
   await dialog.evaluate((el) => (el.scrollTop = el.scrollHeight));
   assert.ok(await dialog.evaluate((el) => el.scrollTop > 100));
