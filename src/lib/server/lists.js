@@ -63,7 +63,7 @@ export async function readLists(db, owner, { onlyMine = false } = {}) {
     : "from lists where public=1 or owner=? order by mine desc,rowid";
   const bind = onlyMine ? [owner, owner] : [owner, owner];
   const fields =
-    "id,name,source,public,owner=? as mine,warning,json_array_length(items) as count,json_extract(items,'$[0].imdb') as firstImdb,json_extract(items,'$[0].slug') as firstSlug,exists(select 1 from list_comments where list_id=lists.id) as hasComments";
+    "id,name,source,public,owner=? as mine,warning,json_array_length(items) as count,json_extract(items,'$[0].imdb') as firstImdb,json_extract(items,'$[0].slug') as firstSlug";
   async function read(extra) {
     return (
       await db

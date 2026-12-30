@@ -1,10 +1,12 @@
 import { env } from "cloudflare:workers";
 import { json, error } from "@sveltejs/kit";
-import { encodeComments, saveComments } from "#lib/server/comments.js";
 import { readPage } from "#lib/server/films.js";
 import { enqueueImport } from "#lib/server/importer.js";
 import { sanitizeDescription } from "#lib/description.js";
-import { missingColumn, missingDescriptionColumn } from "#lib/server/lists.js";
+import {
+  missingColumn,
+  missingDescriptionColumn,
+} from "#lib/server/lists.js";
 
 async function listMeta(db, id) {
   return db
@@ -23,30 +25,6 @@ export async function POST({ request }) {
   )
     error(401, "Unauthorized");
   const body = await request.json();
-  if (body.action === "commentSources") {
-    const { results } = await db
-      .prepare(
-        "select id,source from lists where source like 'https://letterboxd.com/%/list/%'",
-      )
-      .all();
-    return json({ sources: results });
-  }
-  if (body.action === "comments") {
-    if (
-      !body.id ||
-      typeof body.source !== "string" ||
-      !/^https:\/\/letterboxd\.com\/[\w-]+\/list\//.test(body.source)
-    )
-      error(400, "Invalid source");
-    let encoded;
-    try {
-      encoded = encodeComments(body.comments);
-    } catch {
-      error(400, "Invalid comments");
-    }
-    const result = await saveComments(db, body.id, body.source, encoded);
-    return json({ saved: result.meta.changes > 0 });
-  }
   if (body.action === "enqueue") {
     const ids = body.id
       ? [body.id]

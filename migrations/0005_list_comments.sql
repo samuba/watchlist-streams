@@ -1,5 +1,0 @@
-CREATE TABLE IF NOT EXISTS list_comments (
-  list_id TEXT PRIMARY KEY REFERENCES lists(id) ON DELETE CASCADE,
-  data TEXT NOT NULL,
-  updated INTEGER NOT NULL
-);

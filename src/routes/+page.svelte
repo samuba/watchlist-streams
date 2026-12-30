@@ -69,7 +69,6 @@
     UserRound,
     SlidersHorizontal,
     Clapperboard,
-    MessageCircle,
     Globe,
     Lock,
     ChevronRight,
@@ -169,11 +168,6 @@
     mode = "Streaming";
     provider = "All providers";
     sort = sorts[0];
-  }
-  async function fetchComments(id) {
-    const response = await fetch("/api/comments?id=" + encodeURIComponent(id));
-    if (!response.ok) throw Error("Comments unavailable");
-    return response.json();
   }
   function show(m) {
     message = "";
@@ -664,24 +658,6 @@
           <span class="count">
             {films.length} {films.length === 1 ? "film" : "films"}
           </span>
-          {#if data.selected.source?.startsWith("https://letterboxd.com/") && data.selected.source.includes("/list/")}
-            <span class="meta-sep" aria-hidden="true">·</span>
-            {#if data.selected.hasComments}
-              <Button class="manage" onclick={() => show("Comments")}>
-                <MessageCircle size={14} /> Comments
-              </Button>
-            {:else}
-              <a
-                class="manage"
-                href={data.selected.source + "#comments"}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Comments on Letterboxd"
-              >
-                <MessageCircle size={14} /> Comments <ArrowUpRight size={14} />
-              </a>
-            {/if}
-          {/if}
           {#if data.selected.mine}
             <span class="meta-sep" aria-hidden="true">·</span>
             <Button
@@ -1013,27 +989,6 @@
               : "Sign in"}
         </Button>
       </form>
-    {:else if modal === "Comments" && data.selected}
-      <div class="list-notes">
-        <a href={data.selected.source + "#comments"} target="_blank" rel="noreferrer">
-          View discussion on Letterboxd <ArrowUpRight class="inline" size={14} />
-        </a>
-        {#await fetchComments(data.selected.id)}
-          <p class="mt-4" role="status">Loading comments…</p>
-        {:then comments}
-          {#each comments as comment (comment)}
-            <article class="list-comment">
-              <strong>{comment.author}</strong>
-              {#if comment.date}<small>{comment.date}</small>{/if}
-              <p>{comment.text}</p>
-            </article>
-          {:else}
-            <p class="mt-4">No comments yet.</p>
-          {/each}
-        {:catch}
-          <p class="mt-4" role="alert">Couldn’t load comments from Letterboxd.</p>
-        {/await}
-      </div>
     {:else if modal === "Manage list" && data.selected}
       <p>{listLabel(data.selected)}</p>
       <Button
