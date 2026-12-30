@@ -269,7 +269,17 @@ try {
       }
     }
     if (count >= 3) {
-      for (const width of [320, 375, 430, 570, 760]) {
+      const icons = page.locator(".movie .ratings").first().locator(
+        '.dots, .imdb, .rotten > [aria-hidden="true"]',
+      );
+      const muted = await icons.evaluateAll((items) =>
+        items.length === 3 && items.every((icon) => {
+          const style = getComputedStyle(icon);
+          return style.filter === "grayscale(0.85)" && style.opacity === "0.8";
+        }),
+      );
+      assert.ok(muted, `Rating icons stay muted in ${count} columns`);
+      for (const width of [320, 430, 570, 760, 375]) {
         await page.setViewportSize({ width, height: 800 });
         const aligned = await page.locator(".movie .ratings").evaluateAll((rows) =>
           rows.every((row) => {

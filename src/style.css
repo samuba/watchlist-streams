@@ -523,10 +523,6 @@ main.wrap:has(.movies:not(.rows)) {
     place-items: center;
     gap: 2px;
   }
-  .movies:not(.rows) .ratings :is(.dots, .imdb, .rotten > [aria-hidden="true"]) {
-    filter: none;
-    opacity: 1;
-  }
   .movies:not(.rows) .ratings .dots i {
     width: min(9px, 10cqi);
     height: min(9px, 10cqi);
