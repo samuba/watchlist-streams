@@ -34,6 +34,8 @@ try {
     tagline: "Long live the fighters.",
     crew: { Composer: ["Hans Zimmer"], Editor: ["Joe Walker"] },
     studios: ["Legendary Pictures"],
+    personIds: { "Timothée Chalamet": 1190668, "Hans Zimmer": 947 },
+    studioIds: { "Legendary Pictures": 923 },
     language: "en",
     trailer: "https://www.youtube.com/watch?v=Way9Dexny3w",
     releases: [{ country: "US", format: "Theatrical", date: "2024-03-01" }],
@@ -397,6 +399,11 @@ try {
   );
   const tab = (name) => page.getByRole("tab", { name, exact: true });
   const preview = page.locator(".credit-window");
+  const checkLink = async (name, path) => {
+    const link = preview.getByRole("link", { name, exact: true });
+    assert.equal(await link.getAttribute("href"), "https://www.themoviedb.org/" + path);
+  };
+  await checkLink("Timothée Chalamet", "person/1190668");
   const checkPreview = async () => {
     assert.equal(await cast.getAttribute("aria-expanded"), "false");
     assert.equal(
@@ -422,6 +429,8 @@ try {
   assert.equal(await tab("Genres").count(), 0);
   await tab("Crew").click();
   await preview.getByText("Hans Zimmer").waitFor();
+  await checkLink("Hans Zimmer", "person/947");
+  assert.equal(await preview.getByRole("link", { name: "Joe Walker" }).count(), 0);
   const indicator = page.locator(".credit-indicator[data-visible]");
   await indicator.waitFor();
   await page.waitForFunction(() => {
@@ -431,6 +440,7 @@ try {
   });
   await key("ArrowRight");
   await preview.getByText("Legendary Pictures").waitFor();
+  await checkLink("Legendary Pictures", "company/923");
   await tab("Releases").click();
   await preview.getByText("United States · Theatrical").waitFor();
   await tab("Cast").click();

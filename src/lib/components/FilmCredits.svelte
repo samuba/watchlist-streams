@@ -76,7 +76,23 @@
                   {#if label}<strong>{label}</strong>{/if}
                   <ul aria-label={label || section.name}>
                     {#each [...new Set(items)] as item (item)}
-                      <li title={item}>{item}</li>
+                      {const studio = $derived(label === "Studios")}
+                      {const id = $derived(studio
+                        ? film.studioIds?.[item]
+                        : section.name === "Cast" || section.name === "Crew"
+                          ? film.personIds?.[item]
+                          : null)}
+                      <li title={item}>
+                        {#if Number.isSafeInteger(id) && id > 0}
+                          <a
+                            href={`https://www.themoviedb.org/${studio ? "company" : "person"}/${id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >{item}</a>
+                        {:else}
+                          {item}
+                        {/if}
+                      </li>
                     {/each}
                   </ul>
                 </div>

@@ -86,10 +86,12 @@ test("lookup keeps the existing movie details path", async (t) => {
               },
             ],
           },
+          production_companies: [{ name: "Legendary", id: 4 }],
           credits: {
+            cast: [{ name: "Timothée Chalamet", id: 3 }, { name: "Unknown" }],
             crew: [
               { name: "Denis Villeneuve", job: "Director", id: 1 },
-              { name: "Hans Zimmer", job: "Original Music Composer" },
+              { name: "Hans Zimmer", job: "Original Music Composer", id: 5 },
             ],
           },
           release_dates: {
@@ -131,6 +133,12 @@ test("lookup keeps the existing movie details path", async (t) => {
       rating: "PG-13",
     },
   ]);
+  assert.deepEqual(result.personIds, {
+    "Timothée Chalamet": 3,
+    "Denis Villeneuve": 1,
+    "Hans Zimmer": 5,
+  });
+  assert.deepEqual(result.studioIds, { Legendary: 4 });
   assert.equal(result.runtime, 166);
   assert.deepEqual(result.directors, ["Denis Villeneuve"]);
   assert.deepEqual(result.regions.DE.flatrate, ["Netflix"]);
@@ -201,6 +209,7 @@ test("lookup resolves a TV series from an IMDb ID and stores series availability
   assert.equal(result.kind, "tv");
   assert.equal(result.tmdb, 66958);
   assert.equal(result.runtime, 24);
+  assert.equal(result.personIds["Kazuhiro Ozawa"], 2);
   assert.deepEqual(result.directors, ["Kazuhiro Ozawa"]);
   assert.deepEqual(result.regions.DE.flatrate, ["Crunchyroll"]);
   assert.equal(

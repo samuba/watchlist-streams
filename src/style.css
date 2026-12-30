@@ -1214,7 +1214,7 @@ footer a {
     }
   }
 }
-.credit-window:not(.expanded) {
+.credit-window:not(.expanded):not(:has(a:focus-visible)) {
   max-height: 88px;
   overflow: clip;
 }
@@ -1248,6 +1248,17 @@ footer a {
   background: #333e49;
   color: #e2ebf5;
   overflow-wrap: anywhere;
+}
+.credit-group a {
+  display: block;
+  margin: 0 -9px;
+  padding: 0 9px;
+  border-radius: inherit;
+  color: inherit;
+}
+.credit-group a:is(:hover, :focus-visible) {
+  background: #465768;
+  text-decoration: underline;
 }
 .credits-toggle {
   display: flex;

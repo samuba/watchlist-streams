@@ -84,7 +84,16 @@ const crewRoles = {
   "Stunt Coordinator": "Stunts",
 };
 
-function applyFilmDetails(f, m) {
+function creditIds(entries = []) {
+  const ids = new Map();
+  for (const { name, id } of entries) {
+    if (!name || !Number.isSafeInteger(id) || id <= 0) continue;
+    ids.set(name, ids.has(name) && ids.get(name) !== id ? null : id);
+  }
+  return Object.fromEntries(ids);
+}
+
+function applyFilmDetails(f, m, directors) {
   if (m.backdrop_path && m.backdrop_path !== m.poster_path)
     f.backdrop = "https://image.tmdb.org/t/p/w1280" + m.backdrop_path;
   f.tagline = m.tagline;
@@ -108,6 +117,12 @@ function applyFilmDetails(f, m) {
     ?.map((language) => language.english_name)
     .filter(Boolean);
   const crew = m.credits?.crew ?? [];
+  f.studioIds = creditIds(m.production_companies);
+  f.personIds = creditIds([
+    ...(m.credits?.cast ?? []),
+    ...directors,
+    ...crew.filter(({ job }) => Object.hasOwn(crewRoles, job)),
+  ]);
   f.crew = {};
   for (const [job, role] of Object.entries(crewRoles)) {
     const names = crew
@@ -349,7 +364,7 @@ export async function lookup(input, env) {
       );
     f.kind = kind;
     directors = kind === "tv" ? applyTV(f, details) : applyMovie(f, details);
-    applyFilmDetails(f, details);
+    applyFilmDetails(f, details, directors);
     applyProviders(f, details);
     delete f.originalTitle;
   }
