@@ -696,8 +696,10 @@ try {
     }));
     assert.equal(await indicator.evaluate(el => getComputedStyle(el).transitionDuration), "0s");
     const genres = await popup.locator(".film-genres").boundingBox();
-    const scores = await popup.locator(".film-genres + .ratings").boundingBox();
-    assert.ok(scores.y - (genres.y + genres.height) >= 10);
+    const trailer = await popup.locator(".film-trailer").boundingBox();
+    const scores = await popup.locator(".film-scores .ratings").boundingBox();
+    assert.ok(trailer.y - (genres.y + genres.height) >= 11);
+    assert.ok(scores.y - (trailer.y + trailer.height) >= 13);
     const title = await popup.locator(".film-title").boundingBox();
     const poster = await popup.locator(".poster-trigger").boundingBox();
     assert.ok(Math.abs(title.x - (width * 29) / 768) < 1);

@@ -1149,6 +1149,9 @@
                 </span>
               </p>
             {/if}
+            {#if film.genres?.length}
+              <p class="film-genres">{film.genres.join(", ")}</p>
+            {/if}
             <div class="film-actions">
               <a
                 class="film-trailer"
@@ -1167,9 +1170,6 @@
           </div>
         </div>
         <div class="film-scores">
-          {#if film.genres?.length}
-            <p class="film-genres">{film.genres.join(" · ")}</p>
-          {/if}
           {@render ratings(film, true)}
         </div>
         <div class="film-plot">
