@@ -1,4 +1,5 @@
 <script>
+  import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/svelte/menu";
   import FilmCredits from "#lib/components/FilmCredits.svelte";
   import {
     AlertDialog,
@@ -54,6 +55,8 @@
   import { MediaQuery } from "svelte/reactivity";
   import { fetchFilms } from "#lib/pages.js";
   import {
+    ArrowLeft,
+    EllipsisVertical,
     ChevronDown,
     Search,
     Play,
@@ -157,6 +160,20 @@
     searchTerm ? films.filter((f) => f.search.includes(searchTerm)) : films,
   );
   let results = $derived(filmList(matchingFilms, mode, provider, sort));
+  function filmLinks(film) {
+    const title = encodeURIComponent(film.title);
+    return [
+      ["Letterboxd", film.slug
+        ? `https://letterboxd.com/film/${film.slug}/`
+        : `https://letterboxd.com/search/films/${title}/`],
+      ["IMDb", film.imdb
+        ? `https://www.imdb.com/title/${film.imdb}/`
+        : `https://www.imdb.com/find/?s=tt&q=${title}`],
+      ["TMDB", film.tmdb
+        ? `https://www.themoviedb.org/${film.kind || "movie"}/${film.tmdb}`
+        : `https://www.themoviedb.org/search?query=${title}`],
+    ];
+  }
   function runtimeLabel(minutes) {
     if (!minutes) return "";
     const hours = Math.floor(minutes / 60);
@@ -248,6 +265,15 @@
   let pollTrigger = $state(0);
   let loadedCount = $derived(records.filter((f) => f.updated).length);
   let missingCount = $derived(records.length - loadedCount);
+  let plotOpen = $state(false);
+  let plotLong = $state(false);
+  function measurePlot(node) {
+    const observer = new ResizeObserver(() => {
+      if (!plotOpen) plotLong = node.scrollHeight > node.clientHeight + 1;
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }
   let notesEl = $state();
   let notesOpen = $state(false);
   let notesLong = $state(false);
@@ -919,13 +945,41 @@
       modal = "";
       message = "";
       film = null;
+      plotOpen = plotLong = false;
     }
   }}
 >
   <DialogContent class={["popup", { "film-popup": modal === "Film details" }]}>
     {#if modal === "Film details"}
       <div class="film-close">
-        <DialogClose aria-label="Close"><X size={21} /></DialogClose>
+        <DialogClose class="desktop-close" aria-label="Close">
+          <X size={21} />
+        </DialogClose>
+        <DialogClose class="mobile-control" aria-label="Back">
+          <ArrowLeft size={20} />
+        </DialogClose>
+        <Menu>
+          <MenuTrigger class="mobile-control" aria-label="More film options">
+            <EllipsisVertical size={20} strokeWidth={3} />
+          </MenuTrigger>
+          <MenuContent class="menu" align="end" sideOffset={6}>
+            {#each filmLinks(film) as [site, url] (site)}
+              <MenuItem value={site}>
+                {#snippet render({ props })}
+                  <a
+                    {...props}
+                    class="option"
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {site}<ArrowUpRight size={16} />
+                  </a>
+                {/snippet}
+              </MenuItem>
+            {/each}
+          </MenuContent>
+        </Menu>
       </div>
     {:else}
       <div class="flex items-center justify-between gap-4 mb-5">
@@ -1104,35 +1158,65 @@
             {#if film.genres?.length}
               <p class="film-genres">{film.genres.join(", ")}</p>
             {/if}
-            {#if film.directors?.length}
+            {#if film.directors?.length || film.year}
               <p class="film-director">
-                {film.kind === "tv" ? "Created by" : "Directed by"}
-                {#each film.directors as name, index (name)}{index
-                    ? ", "
-                    : ""}<a
-                    href={film.directorLinks?.[name] ??
-                      "https://www.imdb.com/find/?s=nm&q=" +
-                        encodeURIComponent(name)}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {name}
-                  </a>{/each}
+                <span class="byline">
+                  {#if film.year}<span class="mobile-year">
+                      {film.year}{film.directors?.length ? " · " : ""}
+                    </span>{/if}
+                  {#if film.directors?.length}{film.kind === "tv"
+                      ? "Created by"
+                      : "Directed by"}{/if}
+                </span>
+                <span class="director-names">
+                  {#each film.directors ?? [] as name, index (name)}{index
+                      ? ", "
+                      : ""}<a
+                      href={film.directorLinks?.[name] ??
+                        "https://www.imdb.com/find/?s=nm&q=" +
+                          encodeURIComponent(name)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {name}
+                    </a>{/each}
+                </span>
               </p>
             {/if}
+            <div class="film-actions">
+              <a
+                class="film-trailer"
+                aria-label="Watch trailer"
+                href={film.trailer ||
+                  "https://www.youtube.com/results?search_query=" +
+                    encodeURIComponent(film.title + " trailer")}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Play size={13} fill="currentColor" />
+                <span><span class="desktop-watch">Watch </span>trailer</span>
+              </a>
+              <span class="mobile-runtime">{runtimeLabel(film.runtime)}</span>
+            </div>
             {@render ratings(film, true)}
-            <a class="film-trailer"
-              href={film.trailer || "https://www.youtube.com/results?search_query=" + encodeURIComponent(film.title + " trailer")}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Play size={13} fill="currentColor" /> Watch trailer
-            </a>
           </div>
         </div>
         <div class="film-plot">
           {#if film.tagline}<p class="tagline">{film.tagline}</p>{/if}
-          {#if film.overview}<p class="synopsis">{film.overview}</p>{/if}
+          {#if film.overview}
+            <p class={["synopsis", { collapsed: !plotOpen }]} {@attach measurePlot}>
+              {film.overview}
+            </p>
+            {#if plotLong}
+              <Button
+                class="plot-toggle"
+                aria-expanded={plotOpen}
+                onclick={() => (plotOpen = !plotOpen)}
+              >
+                {plotOpen ? "Show less" : "Read more"}
+              </Button>
+            {/if}
+          {/if}
         </div>
       </div>
       <FilmCredits {film} />

@@ -24,6 +24,7 @@ export default defineConfig({
             "field",
             "file-input",
             "input",
+            "menu",
             "otp-input",
             "progress",
             "segmented-control",

@@ -434,6 +434,30 @@ try {
   assert.equal((await dialog.boundingBox()).height, 800);
   assert.ok(await dialog.evaluate((el) => el.scrollWidth === el.clientWidth));
   await checkPreview();
+  await dialog.evaluate((el) => el.scrollTop = 0);
+  const synopsis = dialog.locator(".synopsis");
+  await byName("Read more").waitFor();
+  assert.ok(
+    await synopsis.evaluate(
+      (el) =>
+        Math.abs(
+          el.clientHeight - 3 * parseFloat(getComputedStyle(el).lineHeight),
+        ) < 1,
+    ),
+  );
+  await byName("Read more").click();
+  assert.ok(
+    await synopsis.evaluate((el) => el.clientHeight === el.scrollHeight),
+  );
+  const backdrop = await hero.boundingBox();
+  assert.ok(Math.abs(backdrop.height - (375 * 9) / 16) < 1);
+  assert.ok(Math.abs(backdrop.y) < 1);
+  assert.ok(
+    Math.abs(
+      (await dialog.locator(".poster-trigger").boundingBox()).y -
+        backdrop.height,
+    ) < 1,
+  );
   await cast.click();
   const actor = preview.getByText(films[0].cast.at(-1), { exact: true });
   assert.ok(
@@ -645,23 +669,33 @@ try {
   const mobileFilmBox = await popup.boundingBox();
   assert.equal(mobileFilmBox.x, 0);
   assert.equal(mobileFilmBox.width, 375);
-  assert.equal(
-    await popup.evaluate((el) => getComputedStyle(el).paddingLeft),
-    "25px",
-  );
-  assert.equal(
-    await popup.evaluate((el) => getComputedStyle(el).paddingRight),
-    "25px",
-  );
-  const mobileTitleBox = await popup
-    .locator("[data-slot='dialog-title']")
-    .boundingBox();
-  assert.ok(mobileTitleBox.x >= 25);
-  const mobileCloseBox = await popup
-    .getByRole("button", { name: "Close", exact: true })
-    .boundingBox();
-  assert.ok(mobileCloseBox.x + mobileCloseBox.width <= 350);
+  for (const width of [320, 375, 390, 430]) {
+    await page.setViewportSize({ width, height: 800 });
+    const title = await popup.locator(".film-title").boundingBox();
+    const poster = await popup.locator(".poster-trigger").boundingBox();
+    assert.ok(Math.abs(title.x - (width * 29) / 768) < 1);
+    assert.ok(Math.abs(poster.width - (width * 180) / 768) < 1);
+    assert.ok(Math.abs(poster.x + poster.width + title.x - width) < 1);
+    assert.ok(
+      await popup.locator(".ratings").evaluate((row) => {
+        const links = [...row.children];
+        return (
+          row.scrollWidth <= row.clientWidth &&
+          links.every(
+            (link) =>
+              link.offsetTop === links[0].offsetTop &&
+              getComputedStyle(link).whiteSpace === "nowrap",
+          )
+        );
+      }),
+    );
+    assert.match(await popup.locator(".mobile-runtime").innerText(), /\d+h/);
+  }
+  await page.setViewportSize({ width: 375, height: 800 });
+  await byName("More film options").click();
+  await page.getByRole("menuitem", { name: "TMDB" }).waitFor();
   await key("Escape");
+  await byName("Back").click();
   await popup.waitFor({ state: "hidden" });
   await page.getByLabel("Change country").first().click();
   const menu = await page.getByRole("listbox").boundingBox();
