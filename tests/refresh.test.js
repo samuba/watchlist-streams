@@ -475,3 +475,72 @@ test("refresh logs the current list, progress and public entries", async () => {
     await server.close();
   }
 });
+
+test("refresh logs lookup reasons and does not fail the run for unmatched titles", async () => {
+  const errors = [];
+  const films = [];
+  const server = await listen(async (req, res) => {
+    const body = JSON.parse(
+      await new Promise((resolve) => {
+        let data = "";
+        req.on("data", (chunk) => (data += chunk));
+        req.on("end", () => resolve(data));
+      }),
+    );
+    res.setHeader("content-type", "application/json");
+    if (!body.id && body.action !== "film") {
+      res.end(JSON.stringify({ ids: ["watchlist"] }));
+      return;
+    }
+    if (body.action === "film") {
+      films.push(body);
+      res.end(JSON.stringify({ saved: true }));
+      return;
+    }
+    const items = [
+      { title: "Orange", year: "2016", slug: "orange-2016" },
+      { title: "Adventure Time: Islands", year: "2017", slug: "adventure-time-islands" },
+      { title: "Heat", year: "1995", tmdb: 949 },
+    ];
+    res.end(
+      JSON.stringify({
+        source: null,
+        name: "Watchlist",
+        public: true,
+        count: items.length,
+        item: items[body.offset] || null,
+        more: body.offset + 1 < items.length,
+      }),
+    );
+  });
+  try {
+    const result = await runRefresh({
+      url: server.url,
+      secret: "secret",
+      token: "tmdb-token",
+      wait: async () => {},
+      error: (...args) => errors.push(args.join(" ")),
+      lookup: async (item) => {
+        if (item.slug === "orange-2016")
+          return { ...item, tmdb: 66958, kind: "tv", regions: {} };
+        if (item.slug === "adventure-time-islands") {
+          const error = Error("No matching movie or series");
+          error.unmatched = true;
+          throw error;
+        }
+        throw Error("TMDB returned 429");
+      },
+    });
+    assert.equal(result.failures, 1);
+    assert.deepEqual(
+      films.map((entry) => entry.key),
+      ["lb:orange-2016"],
+    );
+    assert.deepEqual(errors, [
+      "Unmatched Watchlist: 2/3 Adventure Time: Islands (2017): No matching movie or series",
+      "Failed Watchlist: 3/3 Heat (1995): TMDB returned 429",
+    ]);
+  } finally {
+    await server.close();
+  }
+});

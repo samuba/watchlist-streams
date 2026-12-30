@@ -178,9 +178,13 @@ export async function runRefresh(options = {}) {
           delete film.title;
           if (!film.tmdb) throw Error("Missing metadata");
           await call({ action: "film", key: key(page.item), film });
-        } catch {
-          logError("Failed " + line);
-          failures++;
+        } catch (error) {
+          const reason = error?.message || "Lookup failed";
+          if (error?.unmatched) logError("Unmatched " + line + ": " + reason);
+          else {
+            logError("Failed " + line + ": " + reason);
+            failures++;
+          }
         }
         if (!page.more) break;
       }
