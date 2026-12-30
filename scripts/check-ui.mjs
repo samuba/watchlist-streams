@@ -421,6 +421,13 @@ try {
   assert.ok(entriesInDialog.includes("Film information"));
   await tab("Crew").click();
   await preview.getByText("Hans Zimmer").waitFor();
+  const indicator = page.locator(".credit-indicator[data-visible]");
+  await indicator.waitFor();
+  await page.waitForFunction(() => {
+    const marker = document.querySelector(".credit-indicator").getBoundingClientRect();
+    const tab = document.querySelector(".credit-tabs [data-selected]").getBoundingClientRect();
+    return Math.abs(marker.x - tab.x) < 1 && Math.abs(marker.width - tab.width) < 1;
+  });
   await key("ArrowRight");
   await preview.getByText("Legendary Pictures").waitFor();
   await tab("Releases").click();
@@ -671,6 +678,14 @@ try {
   assert.equal(mobileFilmBox.width, 375);
   for (const width of [320, 375, 390, 430]) {
     await page.setViewportSize({ width, height: 800 });
+    const tabs = popup.locator(".credit-tabs");
+    assert.ok(await tabs.evaluate((list) => {
+      const buttons = [...list.querySelectorAll("button")];
+      return list.scrollWidth <= list.clientWidth &&
+        buttons.every((button) => button.offsetTop === buttons[0].offsetTop &&
+          getComputedStyle(button).whiteSpace === "nowrap");
+    }));
+    assert.equal(await indicator.evaluate(el => getComputedStyle(el).transitionDuration), "0s");
     const title = await popup.locator(".film-title").boundingBox();
     const poster = await popup.locator(".poster-trigger").boundingBox();
     assert.ok(Math.abs(title.x - (width * 29) / 768) < 1);

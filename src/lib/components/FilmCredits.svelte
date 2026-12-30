@@ -1,5 +1,5 @@
 <script>
-  import { Tabs, TabsList, TabsTab, TabsPanel } from "@ui-sdk/svelte/tabs";
+  import { Tabs, TabsIndicator, TabsList, TabsTab, TabsPanel } from "@ui-sdk/svelte/tabs";
   import { Button } from "@ui-sdk/svelte/button";
   import { countryName } from "#lib/shared.js";
 
@@ -65,6 +65,7 @@
       {#each sections as section (section.name)}
         <TabsTab value={section.name}>{section.name}</TabsTab>
       {/each}
+      <TabsIndicator class="credit-indicator" />
     </TabsList>
     {#each sections as section (section.name)}
       <TabsPanel value={section.name}>
