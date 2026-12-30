@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { csvItems } from "../src/lib/csv.js";
 import {
   parseSource,
+  resolveSource,
   readList,
   csvFilms,
   importUrl,
@@ -30,6 +31,14 @@ test("accepts direct public list and watchlist links only", () => {
       "https://letterboxd.com/dave/list/test/",
     ],
     [
+      "https://letterboxd.com/etolkin/list/filmlist:28697007/",
+      "https://letterboxd.com/etolkin/list/filmlist:28697007/",
+    ],
+    [
+      "https://letterboxd.com/etolkin/list/filmlist%3A28697007",
+      "https://letterboxd.com/etolkin/list/filmlist:28697007/",
+    ],
+    [
       "https://m.imdb.com/list/ls123/?ref_=abc",
       "https://www.imdb.com/list/ls123/",
     ],
@@ -47,8 +56,78 @@ test("accepts direct public list and watchlist links only", () => {
     "https://letterboxd.com/settings/account",
     "https://www.imdb.com/user/p./watchlist/",
     "ftp://imdb.com/list/ls123",
+    "https://boxd.it/jq61y",
   ])
     assert.throws(() => parseSource(url));
+});
+
+test("follows Letterboxd short URLs to a public list", async (t) => {
+  const source = "https://letterboxd.com/etolkin/list/filmlist:28697007/";
+  const named =
+    "https://letterboxd.com/jamesmorison/list/every-film-that-has-ever-been-on-the-imdb/";
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url === "https://boxd.it/jq61y")
+      return new Response(null, {
+        status: 302,
+        headers: { location: source },
+      });
+    if (url === "https://boxd.it/p0iA")
+      return new Response(null, {
+        status: 302,
+        headers: { location: named },
+      });
+    throw Error("unexpected fetch " + url);
+  });
+  assert.equal(await resolveSource("https://boxd.it/jq61y"), source);
+  assert.equal(await resolveSource("http://www.boxd.it/jq61y/"), source);
+  assert.equal(await resolveSource("https://boxd.it/p0iA"), named);
+});
+
+test("imports a list from a Letterboxd short URL", async (t) => {
+  const short = "https://boxd.it/jq61y";
+  const source = "https://letterboxd.com/dave/list/test/";
+  const html =
+    '<title>Example • Letterboxd</title><div data-item-name="Movie (2020)" data-item-slug="movie" data-item-link="/film/movie/"></div>';
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url === "https://boxd.it/jq61y")
+      return new Response(null, {
+        status: 302,
+        headers: { location: source },
+      });
+    assert.equal(url, source);
+    return new Response(html);
+  });
+  assert.deepEqual(await importUrl(short), {
+    source,
+    name: "Example",
+    sourceOwner: "dave",
+    items: [{ slug: "movie", title: "Movie", year: "2020" }],
+    description: "",
+  });
+});
+
+test("rejects Letterboxd short URLs that do not open a list", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url === "https://boxd.it/1Y6")
+      return new Response(null, {
+        status: 302,
+        headers: { location: "https://letterboxd.com/film/adios-gringo/" },
+      });
+    if (url === "https://boxd.it/offsite")
+      return new Response(null, {
+        status: 302,
+        headers: { location: "https://example.org/list" },
+      });
+    throw Error("unexpected fetch " + url);
+  });
+  await assert.rejects(
+    resolveSource("https://boxd.it/1Y6"),
+    /Letterboxd or IMDb/,
+  );
+  await assert.rejects(
+    resolveSource("https://boxd.it/offsite"),
+    /Letterboxd or IMDb/,
+  );
 });
 
 test("localized IMDb profile links import the public watchlist without recommendations", async (t) => {
