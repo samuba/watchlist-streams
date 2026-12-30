@@ -9,8 +9,152 @@ export async function fetchTMDB(token, path) {
   if (token.length === 32) u.searchParams.set("api_key", token);
   else headers.Authorization = "Bearer " + token;
   const r = await fetch(u, { headers, signal: AbortSignal.timeout(9000) });
-  if (!r.ok) throw Error("TMDB returned " + r.status);
+  if (!r.ok) {
+    const error = Error("TMDB returned " + r.status);
+    error.status = r.status;
+    throw error;
+  }
   return r.json();
+}
+function unmatched(message) {
+  const error = Error(message);
+  error.unmatched = true;
+  return error;
+}
+function normalizeTitle(title) {
+  return String(title || "")
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+}
+function listedTitles(f) {
+  return [f.title, f.originalTitle, ...(f.alternativeTitles ?? [])].filter(
+    Boolean,
+  );
+}
+function candidateTitles(item, kind) {
+  return kind === "tv"
+    ? [item.name, item.original_name]
+    : [item.title, item.original_title];
+}
+function candidateYear(item, kind) {
+  const date = kind === "tv" ? item.first_air_date : item.release_date;
+  return date?.slice(0, 4) || "";
+}
+function titlesMatch(f, item, kind) {
+  const wanted = new Set(listedTitles(f).map(normalizeTitle).filter(Boolean));
+  return candidateTitles(item, kind).some((title) =>
+    wanted.has(normalizeTitle(title)),
+  );
+}
+function yearMatches(f, item, kind) {
+  if (!f.year) return true;
+  const year = candidateYear(item, kind);
+  return !year || year === String(f.year);
+}
+function uniqueMatch(results, f, kind) {
+  const matches = (results ?? []).filter(
+    (item) => titlesMatch(f, item, kind) && yearMatches(f, item, kind),
+  );
+  return matches.length === 1 ? matches[0] : null;
+}
+function movieAppend() {
+  return "watch/providers,credits,alternative_titles,translations";
+}
+function tvAppend() {
+  return "watch/providers,credits,alternative_titles,translations,external_ids";
+}
+function applyMovie(f, m) {
+  f.kind = "movie";
+  f.alternativeTitles = [
+    ...new Set(
+      [
+        m.title,
+        m.original_title,
+        ...(m.alternative_titles?.titles ?? []).map((item) => item.title),
+        ...(m.translations?.translations ?? []).map((item) => item.data?.title),
+        ...(f.alternativeTitles ?? []),
+      ].filter((title) => title && title !== f.title),
+    ),
+  ];
+  if (m.credits?.cast?.length)
+    f.cast = [
+      ...new Set(m.credits.cast.map((person) => person.name).filter(Boolean)),
+    ];
+  f.runtime = m.runtime || f.runtime;
+  f.productionCountries =
+    m.production_countries
+      ?.map((country) => country.iso_3166_1)
+      .filter((code) => /^[A-Z]{2}$/.test(code)) ?? f.productionCountries;
+  f.genres = m.genres?.map((genre) => genre.name) ?? f.genres;
+  const directors =
+    m.credits?.crew?.filter(
+      (person) => person.job === "Director" && person.name,
+    ) ?? [];
+  if (directors.length)
+    f.directors = [...new Set(directors.map((person) => person.name))];
+  f.overview = m.overview || f.overview;
+  f.imdb = m.imdb_id || f.imdb;
+  f.year = m.release_date?.slice(0, 4) || f.year;
+  if (m.poster_path) f.poster = "https://image.tmdb.org/t/p/w500" + m.poster_path;
+  return directors;
+}
+function applyTV(f, m) {
+  f.kind = "tv";
+  f.alternativeTitles = [
+    ...new Set(
+      [
+        m.name,
+        m.original_name,
+        ...(m.alternative_titles?.results ?? m.alternative_titles?.titles ?? []).map(
+          (item) => item.title,
+        ),
+        ...(m.translations?.translations ?? []).map(
+          (item) => item.data?.name || item.data?.title,
+        ),
+        ...(f.alternativeTitles ?? []),
+      ].filter((title) => title && title !== f.title),
+    ),
+  ];
+  if (m.credits?.cast?.length)
+    f.cast = [
+      ...new Set(m.credits.cast.map((person) => person.name).filter(Boolean)),
+    ];
+  f.runtime = m.episode_run_time?.[0] || f.runtime;
+  f.productionCountries =
+    (m.origin_country ?? m.production_countries?.map((country) => country.iso_3166_1))
+      ?.filter((code) => /^[A-Z]{2}$/.test(code)) ?? f.productionCountries;
+  f.genres = m.genres?.map((genre) => genre.name) ?? f.genres;
+  const creators = (m.created_by ?? []).filter((person) => person.name);
+  const directed =
+    m.credits?.crew?.filter(
+      (person) => person.job === "Director" && person.name,
+    ) ?? [];
+  const directors = creators.length ? creators : directed;
+  if (directors.length)
+    f.directors = [...new Set(directors.map((person) => person.name))];
+  f.overview = m.overview || f.overview;
+  f.imdb = m.external_ids?.imdb_id || m.imdb_id || f.imdb;
+  f.year = m.first_air_date?.slice(0, 4) || f.year;
+  if (m.poster_path) f.poster = "https://image.tmdb.org/t/p/w500" + m.poster_path;
+  return directors;
+}
+function applyProviders(f, details) {
+  const results = details["watch/providers"]?.results;
+  if (!results) throw Error("Missing provider response");
+  f.regions = Object.fromEntries(
+    Object.entries(results).map(([c, r]) => [
+      c,
+      {
+        link: r.link,
+        ...Object.fromEntries(
+          ["flatrate", "free", "ads", "rent", "buy"]
+            .filter((k) => r[k])
+            .map((k) => [k, r[k].map((p) => p.provider_name)]),
+        ),
+      },
+    ]),
+  );
 }
 export async function lookup(input, env) {
   const f = { ...input };
@@ -18,24 +162,63 @@ export async function lookup(input, env) {
   let directors = [];
   const token = env.TMDB_TOKEN?.trim();
   const tmdb = (path) => fetchTMDB(token, path);
+  async function loadDetails(kind, id) {
+    try {
+      return await tmdb(
+        kind +
+          "/" +
+          id +
+          "?append_to_response=" +
+          (kind === "tv" ? tvAppend() : movieAppend()),
+      );
+    } catch (error) {
+      if (error.status === 404) return null;
+      throw error;
+    }
+  }
   async function letterboxd(path) {
     const html = await page("https://letterboxd.com/" + path + "/");
     const id = html.match(/data-tmdb-id="(\d+)"/)?.[1];
-    if (f.tmdb && id !== String(f.tmdb)) return;
+    if (f.tmdb && id && id !== String(f.tmdb)) return;
     credits = letterboxdCredits(html);
     f.tmdb ||= id;
     f.imdb ||= html.match(/imdb.com\/title\/(tt\d+)/)?.[1];
+    f.originalTitle ||= html.match(
+      /class="originalname"[\s\S]*?<em[^>]*>([^<]+)<\/em>/,
+    )?.[1];
     f.lb = Number(html.match(/"ratingValue":\s*([\d.]+)/)?.[1]) || f.lb;
     f.poster ||= html.match(/"image":"(https:\/\/a.ltrbxd.com\/[^"]+)"/)?.[1];
     f.slug ||= html.match(/letterboxd.com\/film\/([\w-]+)\//)?.[1];
   }
   if (f.slug && !f.tmdb) await letterboxd("film/" + f.slug).catch(() => {});
   if (token) {
-    if (!f.tmdb && f.imdb)
-      f.tmdb = (
-        await tmdb("find/" + f.imdb + "?external_source=imdb_id")
-      ).movie_results?.[0]?.id;
-    if (!f.tmdb && !f.imdb)
+    let kind = "movie";
+    let details = null;
+    let invalidMovieId;
+    if (f.tmdb) {
+      details = await loadDetails("movie", f.tmdb);
+      if (!details) {
+        invalidMovieId = f.tmdb;
+        f.tmdb = undefined;
+      }
+    }
+    if (!details && f.imdb) {
+      const found = await tmdb("find/" + f.imdb + "?external_source=imdb_id");
+      if (found.movie_results?.[0]?.id) {
+        f.tmdb = found.movie_results[0].id;
+        kind = "movie";
+      } else if (found.tv_results?.length === 1) {
+        f.tmdb = found.tv_results[0].id;
+        kind = "tv";
+      } else {
+        const tv = uniqueMatch(found.tv_results, f, "tv");
+        if (tv) {
+          f.tmdb = tv.id;
+          kind = "tv";
+        }
+      }
+    }
+    if (!details && !f.tmdb && !f.imdb && !invalidMovieId)
       f.tmdb = (
         await tmdb(
           "search/movie?query=" +
@@ -44,64 +227,62 @@ export async function lookup(input, env) {
             encodeURIComponent(f.year || ""),
         )
       ).results?.[0]?.id;
-    if (!f.tmdb) throw Error("No matching movie");
-    const m = await tmdb(
-      "movie/" +
-        f.tmdb +
-        "?append_to_response=watch/providers,credits,alternative_titles,translations",
-    );
-    f.alternativeTitles = [
-      ...new Set(
-        [
-          m.title,
-          m.original_title,
-          ...(m.alternative_titles?.titles ?? []).map((item) => item.title),
-          ...(m.translations?.translations ?? []).map(
-            (item) => item.data?.title,
-          ),
-          ...(f.alternativeTitles ?? []),
-        ].filter((title) => title && title !== f.title),
-      ),
-    ];
-    if (m.credits?.cast?.length)
-      f.cast = [
-        ...new Set(m.credits.cast.map((person) => person.name).filter(Boolean)),
-      ];
-    f.runtime = m.runtime || f.runtime;
-    f.productionCountries =
-      m.production_countries
-        ?.map((country) => country.iso_3166_1)
-        .filter((code) => /^[A-Z]{2}$/.test(code)) ?? f.productionCountries;
-    f.genres = m.genres?.map((genre) => genre.name) ?? f.genres;
-    directors =
-      m.credits?.crew?.filter(
-        (person) => person.job === "Director" && person.name,
-      ) ?? [];
-    if (directors.length)
-      f.directors = [...new Set(directors.map((person) => person.name))];
-    f.overview = m.overview || f.overview;
-    f.imdb = m.imdb_id || f.imdb;
-    f.year = m.release_date?.slice(0, 4) || f.year;
-    if (m.poster_path)
-      f.poster = "https://image.tmdb.org/t/p/w500" + m.poster_path;
-    const results = m["watch/providers"]?.results;
-    if (!results) throw Error("Missing provider response");
-    f.regions = Object.fromEntries(
-      Object.entries(results).map(([c, r]) => [
-        c,
-        {
-          link: r.link,
-          ...Object.fromEntries(
-            ["flatrate", "free", "ads", "rent", "buy"]
-              .filter((k) => r[k])
-              .map((k) => [k, r[k].map((p) => p.provider_name)]),
-          ),
-        },
-      ]),
-    );
+    if (!details && !f.tmdb) {
+      for (const title of listedTitles(f)) {
+        const movies = await tmdb(
+          "search/movie?query=" +
+            encodeURIComponent(title) +
+            "&year=" +
+            encodeURIComponent(f.year || ""),
+        );
+        const movie = uniqueMatch(movies.results, f, "movie");
+        if (movie) {
+          f.tmdb = movie.id;
+          kind = "movie";
+          break;
+        }
+      }
+    }
+    if (!details && !f.tmdb && invalidMovieId) {
+      const tv = await loadDetails("tv", invalidMovieId);
+      if (tv && titlesMatch(f, tv, "tv") && yearMatches(f, tv, "tv")) {
+        details = tv;
+        f.tmdb = invalidMovieId;
+        kind = "tv";
+      }
+    }
+    if (!details && !f.tmdb) {
+      for (const title of listedTitles(f)) {
+        const shows = await tmdb(
+          "search/tv?query=" +
+            encodeURIComponent(title) +
+            "&first_air_date_year=" +
+            encodeURIComponent(f.year || ""),
+        );
+        const tv = uniqueMatch(shows.results, f, "tv");
+        if (tv) {
+          f.tmdb = tv.id;
+          kind = "tv";
+          break;
+        }
+      }
+    }
+    if (!details && f.tmdb) details = await loadDetails(kind, f.tmdb);
+    if (!details || !f.tmdb)
+      throw unmatched(
+        kind === "tv" || invalidMovieId
+          ? "No matching movie or series"
+          : "No matching movie",
+      );
+    f.kind = kind;
+    directors = kind === "tv" ? applyTV(f, details) : applyMovie(f, details);
+    applyProviders(f, details);
+    delete f.originalTitle;
   }
   const ratings = rottenTomatoes(f).catch(() => f.rt);
-  if (f.tmdb && !f.lb) await letterboxd("tmdb/" + f.tmdb).catch(() => {});
+  if (f.slug && !f.lb) await letterboxd("film/" + f.slug).catch(() => {});
+  else if (f.kind !== "tv" && f.tmdb && !f.lb)
+    await letterboxd("tmdb/" + f.tmdb).catch(() => {});
   if (directors.length) {
     const missing = directors.filter(
       (person) => !f.directorLinks?.[person.name],
@@ -117,7 +298,11 @@ export async function lookup(input, env) {
       const meta = (
         await (
           await fetch(
-            "https://v3-cinemeta.strem.io/meta/movie/" + f.imdb + ".json",
+            "https://v3-cinemeta.strem.io/meta/" +
+              (f.kind === "tv" ? "series" : "movie") +
+              "/" +
+              f.imdb +
+              ".json",
             { signal: AbortSignal.timeout(6000) },
           )
         ).json()

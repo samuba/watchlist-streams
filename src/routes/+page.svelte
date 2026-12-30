@@ -1043,7 +1043,7 @@
             {/if}
             {#if film.directors?.length}
               <p class="film-director">
-                Directed by
+                {film.kind === "tv" ? "Created by" : "Directed by"}
                 {#each film.directors as name, index (name)}{index
                     ? ", "
                     : ""}<a

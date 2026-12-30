@@ -55,6 +55,11 @@ export function offers(f, c, selected = null) {
     primary: included.length ? included : paid,
     link:
       r.link ||
-      "https://www.themoviedb.org/movie/" + f.tmdb + "/watch?locale=" + c,
+      "https://www.themoviedb.org/" +
+        (f.kind === "tv" ? "tv" : "movie") +
+        "/" +
+        f.tmdb +
+        "/watch?locale=" +
+        c,
   };
 }
