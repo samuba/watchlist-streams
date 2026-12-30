@@ -254,7 +254,7 @@ try {
   await checkColumns(5);
   await page.setViewportSize({ width: 375, height: 800 });
   await checkColumns(3);
-  for (const count of [1, 2, 4]) {
+  for (const count of [1, 2, 3, 4]) {
     await picker.click();
     assert.equal(await page.getByRole("option").count(), 4);
     await page.getByRole("option", { name: count + " per row" }).click();
@@ -268,14 +268,34 @@ try {
         assert.ok(Math.abs(poster.height - poster.width * 1.5) < 1);
       }
     }
+    if (count >= 3) {
+      for (const width of [320, 375, 430, 570, 760]) {
+        await page.setViewportSize({ width, height: 800 });
+        const aligned = await page.locator(".movie .ratings").evaluateAll((rows) =>
+          rows.every((row) => {
+            const scores = Array.from(row.children, (item) => {
+              const range = document.createRange();
+              const value = Array.from(item.childNodes).find(
+                (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+              );
+              range.selectNodeContents(value);
+              return range.getBoundingClientRect();
+            });
+            return (
+              row.scrollWidth <= row.clientWidth &&
+              scores.length === 3 &&
+              scores.every((score, i) =>
+                score.width > 0 &&
+                Math.abs(score.top - scores[0].top) < 1 &&
+                (!i || scores[i - 1].right <= score.left)
+              )
+            );
+          }),
+        );
+        assert.ok(aligned, `Ratings fit one line at ${width}px, ${count} columns`);
+      }
+    }
   }
-  await page.setViewportSize({ width: 320, height: 800 });
-  assert.ok(
-    await page.locator(".movie .ratings").evaluateAll((ratings) =>
-      ratings.every((row) => row.scrollWidth <= row.clientWidth),
-    ),
-    "Ratings fit four columns on narrow screens",
-  );
   await page.reload({ waitUntil: "networkidle" });
   await checkColumns(4);
   await page.setViewportSize({ width: 1250, height: 800 });

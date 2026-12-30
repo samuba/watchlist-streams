@@ -510,10 +510,31 @@ main.wrap:has(.movies:not(.rows)) {
   }
 }
 @container (width < 150px) {
-  .movie .ratings {
-    flex-wrap: wrap;
-    font-size: 11px;
+  .movies:not(.rows) .ratings {
+    justify-content: space-around;
+    gap: 0;
+    font-size: min(12px, 14cqi);
+    line-height: 16px;
+    white-space: nowrap;
+  }
+  .movies:not(.rows) .ratings > * {
+    display: grid;
+    grid-template-rows: 14px 16px;
+    place-items: center;
     gap: 2px;
+  }
+  .movies:not(.rows) .ratings :is(.dots, .imdb, .rotten > [aria-hidden="true"]) {
+    filter: none;
+    opacity: 1;
+  }
+  .movies:not(.rows) .ratings .dots i {
+    width: min(9px, 10cqi);
+    height: min(9px, 10cqi);
+  }
+  .movies:not(.rows) .ratings .imdb {
+    font-size: min(10px, 11.5cqi);
+    line-height: 13px;
+    padding-inline: 2px;
   }
 }
 @container (width < 115px) {
