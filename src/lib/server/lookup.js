@@ -59,10 +59,83 @@ function uniqueMatch(results, f, kind) {
   return matches.length === 1 ? matches[0] : null;
 }
 function movieAppend() {
-  return "watch/providers,credits,alternative_titles,translations";
+  return "watch/providers,credits,alternative_titles,translations,release_dates,videos";
 }
 function tvAppend() {
-  return "watch/providers,credits,alternative_titles,translations,external_ids";
+  return "watch/providers,credits,alternative_titles,translations,external_ids,videos";
+}
+const crewRoles = {
+  Producer: "Producer",
+  "Executive Producer": "Executive producer",
+  Writer: "Writer",
+  Screenplay: "Screenplay",
+  Story: "Story",
+  Novel: "Novel",
+  Editor: "Editor",
+  "Director of Photography": "Cinematography",
+  "Production Design": "Production design",
+  "Art Direction": "Art direction",
+  "Set Decoration": "Set decoration",
+  "Costume Design": "Costumes",
+  "Makeup Artist": "Makeup",
+  "Original Music Composer": "Composer",
+  "Sound Designer": "Sound",
+  "Visual Effects Supervisor": "Visual effects",
+  "Stunt Coordinator": "Stunts",
+};
+
+function applyFilmDetails(f, m) {
+  if (m.backdrop_path && m.backdrop_path !== m.poster_path)
+    f.backdrop = "https://image.tmdb.org/t/p/w1280" + m.backdrop_path;
+  f.tagline = m.tagline;
+  const trailers = m.videos?.results?.filter(
+    ({ type, site, key }) =>
+      type === "Trailer" &&
+      ((site === "YouTube" && /^[\w-]{11}$/.test(key)) ||
+        (site === "Vimeo" && /^\d+$/.test(key))),
+  );
+  const trailer = trailers?.find((video) => video.official) ?? trailers?.[0];
+  if (trailer)
+    f.trailer =
+      trailer.site === "YouTube"
+        ? "https://www.youtube.com/watch?v=" + trailer.key
+        : "https://vimeo.com/" + trailer.key;
+  f.studios = m.production_companies
+    ?.map((company) => company.name)
+    .filter(Boolean);
+  f.language = m.original_language;
+  f.languages = m.spoken_languages
+    ?.map((language) => language.english_name)
+    .filter(Boolean);
+  const crew = m.credits?.crew ?? [];
+  f.crew = {};
+  for (const [job, role] of Object.entries(crewRoles)) {
+    const names = crew
+      .filter((person) => person.job === job && person.name)
+      .map((person) => person.name);
+    if (names.length) f.crew[role] = [...new Set(names)];
+  }
+  const formats = [
+    "",
+    "Premiere",
+    "Limited theatrical",
+    "Theatrical",
+    "Digital",
+    "Physical",
+    "TV",
+  ];
+  f.releases = (m.release_dates?.results ?? [])
+    .flatMap(({ iso_3166_1, release_dates }) =>
+      release_dates
+        .filter((r) => r.release_date && formats[r.type])
+        .map((r) => ({
+          country: iso_3166_1,
+          date: r.release_date.slice(0, 10),
+          format: formats[r.type],
+          rating: r.certification || undefined,
+        })),
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
 function applyMovie(f, m) {
   f.kind = "movie";
@@ -276,6 +349,7 @@ export async function lookup(input, env) {
       );
     f.kind = kind;
     directors = kind === "tv" ? applyTV(f, details) : applyMovie(f, details);
+    applyFilmDetails(f, details);
     applyProviders(f, details);
     delete f.originalTitle;
   }

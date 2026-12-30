@@ -1,4 +1,5 @@
 <script>
+  import FilmCredits from "#lib/components/FilmCredits.svelte";
   import {
     AlertDialog,
     AlertDialogClose,
@@ -55,6 +56,7 @@
   import {
     ChevronDown,
     Search,
+    Play,
     Plus,
     ArrowDownWideNarrow,
     LayoutGrid,
@@ -122,11 +124,6 @@
     film = $state(null),
     message = $state(""),
     busy = $state(false);
-  let posterRect = $state(),
-    metadataRect = $state();
-  let castWidth = $state(0);
-  let castColumns = $derived(castWidth >= 440 ? 3 : castWidth >= 280 ? 2 : 1);
-  let previewSize = $derived(castColumns * 2);
   let adding = false;
   let email = $state(""),
     otp = $state("");
@@ -926,10 +923,16 @@
   }}
 >
   <DialogContent class={["popup", { "film-popup": modal === "Film details" }]}>
-    <div class="flex items-center justify-between gap-4 mb-5">
-      <DialogTitle>{modal === "Film details" ? film.title : modal}</DialogTitle>
-      <DialogClose aria-label="Close"><X size={21} /></DialogClose>
-    </div>
+    {#if modal === "Film details"}
+      <div class="film-close">
+        <DialogClose aria-label="Close"><X size={21} /></DialogClose>
+      </div>
+    {:else}
+      <div class="flex items-center justify-between gap-4 mb-5">
+        <DialogTitle>{modal}</DialogTitle>
+        <DialogClose aria-label="Close"><X size={21} /></DialogClose>
+      </div>
+    {/if}
     {#if modal === "Sign in" || modal === "Enter your code"}
       <form
         onsubmit={(e) => {
@@ -1044,8 +1047,12 @@
     {:else if modal === "Add list"}
       <AddListForm onImported={handleImported} />
     {:else if film && modal === "Film details"}
+      {#if film.backdrop && film.backdrop !== film.poster}
+        <img class="film-backdrop" alt="" src={film.backdrop}
+          onerror={(event) => (event.currentTarget.hidden = true)} />
+      {/if}
       <div class="film-summary">
-        <div class="film-header flex gap-5 items-start mb-5">
+        <div class="film-header">
           {#if film.poster}
             <Dialog>
               <DialogTrigger
@@ -1054,7 +1061,6 @@
               >
                 <img
                   class="rounded-md"
-                  bind:contentRect={posterRect}
                   src={film.poster}
                   alt=""
                 />
@@ -1082,7 +1088,8 @@
               </DialogContent>
             </Dialog>
           {/if}
-          <div class="film-meta" bind:contentRect={metadataRect}>
+          <div class="film-meta">
+            <DialogTitle class="film-title">{film.title}</DialogTitle>
             <p class="film-facts">
               {[
                 film.year,
@@ -1114,42 +1121,21 @@
               </p>
             {/if}
             {@render ratings(film, true)}
+            <a class="film-trailer"
+              href={film.trailer || "https://www.youtube.com/results?search_query=" + encodeURIComponent(film.title + " trailer")}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Play size={13} fill="currentColor" /> Watch trailer
+            </a>
           </div>
         </div>
-        {#if film.overview}<p
-            class="synopsis"
-            style:--remaining={film.poster && posterRect?.height > metadataRect?.height
-              ? `${posterRect.height - metadataRect.height}px`
-              : undefined}
-          >
-            {film.overview}
-          </p>{/if}
+        <div class="film-plot">
+          {#if film.tagline}<p class="tagline">{film.tagline}</p>{/if}
+          {#if film.overview}<p class="synopsis">{film.overview}</p>{/if}
+        </div>
       </div>
-      {#if film.cast?.length}
-        <section class="cast" style:--columns={castColumns}>
-          <h3 bind:clientWidth={castWidth}>Cast</h3>
-          {#snippet names(people)}
-            <ul>
-              {#each people as name (name)}
-                <li>{name}</li>
-              {/each}
-            </ul>
-          {/snippet}
-          {#if film.cast.length > previewSize}
-            <Collapsible class="cast-list">
-              {@render names(film.cast.slice(0, previewSize))}
-              <CollapsiblePanel class="cast-panel">
-                {@render names(film.cast.slice(previewSize))}
-              </CollapsiblePanel>
-              <CollapsibleTrigger class="cast-trigger">
-                <span>Show more</span><span>Show less</span>
-              </CollapsibleTrigger>
-            </Collapsible>
-          {:else}
-            {@render names(film.cast)}
-          {/if}
-        </section>
-      {/if}
+      <FilmCredits {film} />
       {#each [["Included with subscription", film.o.stream], ["Free or ad-supported", film.o.free], ["Rent", film.o.rent], ["Buy", film.o.buy]] as group (group[0])}
         {#if group[1].length}<h3>{group[0]}</h3>
           <div class="flex gap-2 flex-wrap">

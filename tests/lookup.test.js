@@ -69,9 +69,45 @@ test("lookup keeps the existing movie details path", async (t) => {
     if (href.includes("/movie/693134")) {
       assert.equal(
         url.searchParams.get("append_to_response"),
-        "watch/providers,credits,alternative_titles,translations",
+        "watch/providers,credits,alternative_titles,translations,release_dates,videos",
       );
-      return json(movieDetails());
+      return json(
+        movieDetails({
+          backdrop_path: "/desert.jpg",
+          videos: {
+            results: [
+              { type: "Teaser", site: "Vimeo", key: "123", official: true },
+              { type: "Trailer", site: "Vimeo", key: "456" },
+              {
+                type: "Trailer",
+                site: "YouTube",
+                key: "Way9Dexny3w",
+                official: true,
+              },
+            ],
+          },
+          credits: {
+            crew: [
+              { name: "Denis Villeneuve", job: "Director", id: 1 },
+              { name: "Hans Zimmer", job: "Original Music Composer" },
+            ],
+          },
+          release_dates: {
+            results: [
+              {
+                iso_3166_1: "US",
+                release_dates: [
+                  {
+                    release_date: "2024-03-01T00:00:00Z",
+                    type: 3,
+                    certification: "PG-13",
+                  },
+                ],
+              },
+            ],
+          },
+        }),
+      );
     }
     if (href.includes("cinemeta.strem.io/meta/movie/tt15239678"))
       return json({ meta: { imdbRating: "8.4" } });
@@ -84,6 +120,17 @@ test("lookup keeps the existing movie details path", async (t) => {
   );
   assert.equal(result.kind, "movie");
   assert.equal(result.tmdb, 693134);
+  assert.equal(result.trailer, "https://www.youtube.com/watch?v=Way9Dexny3w");
+  assert.equal(result.backdrop, "https://image.tmdb.org/t/p/w1280/desert.jpg");
+  assert.deepEqual(result.crew, { Composer: ["Hans Zimmer"] });
+  assert.deepEqual(result.releases, [
+    {
+      country: "US",
+      date: "2024-03-01",
+      format: "Theatrical",
+      rating: "PG-13",
+    },
+  ]);
   assert.equal(result.runtime, 166);
   assert.deepEqual(result.directors, ["Denis Villeneuve"]);
   assert.deepEqual(result.regions.DE.flatrate, ["Netflix"]);
@@ -134,7 +181,7 @@ test("lookup resolves a TV series from an IMDb ID and stores series availability
     if (href.includes("/tv/66958")) {
       assert.equal(
         url.searchParams.get("append_to_response"),
-        "watch/providers,credits,alternative_titles,translations,external_ids",
+        "watch/providers,credits,alternative_titles,translations,external_ids,videos",
       );
       return json(tvDetails());
     }

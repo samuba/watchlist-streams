@@ -20,7 +20,7 @@ test("lookup indexes original, translated and alternative titles and credited pe
   t.mock.method(globalThis, "fetch", async (url) => {
     assert.equal(
       url.searchParams.get("append_to_response"),
-      "watch/providers,credits,alternative_titles,translations",
+      "watch/providers,credits,alternative_titles,translations,release_dates,videos",
     );
     return Response.json({
       title: "Example",

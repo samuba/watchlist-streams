@@ -29,6 +29,21 @@ const waitForFilms = async (n) =>
   );
 page.setDefaultTimeout(5000);
 try {
+  Object.assign(films[0], {
+    backdrop: "/test-backdrop.svg",
+    tagline: "Long live the fighters.",
+    crew: { Composer: ["Hans Zimmer"], Editor: ["Joe Walker"] },
+    studios: ["Legendary Pictures"],
+    language: "en",
+    trailer: "https://www.youtube.com/watch?v=Way9Dexny3w",
+    releases: [{ country: "US", format: "Theatrical", date: "2024-03-01" }],
+  });
+  await page.route("**/test-backdrop.svg", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="100%" height="100%" fill="#bf7640"/></svg>',
+    }),
+  );
   const shortCast = films.find((f) => f.title === "Perfect Days");
   shortCast.cast = shortCast.cast.slice(0, 3);
   const description =
@@ -369,91 +384,70 @@ try {
     );
   }
   await dune.locator(".movie-trigger").click();
-  const cast = page.locator(".cast-trigger");
-  await page.locator(".cast-trigger").waitFor();
-  assert.equal(await cast.getAttribute("aria-expanded"), "false");
-  await page.locator(".film-summary:has(.synopsis) + .cast").waitFor();
-  assert.equal(await page.locator(".cast h3").innerText(), "Cast");
-  assert.equal(await page.locator(".cast svg").count(), 0);
-  const preview = page.locator(".cast-list > ul li");
-  assert.equal(await preview.first().innerText(), "Timothée Chalamet");
-  assert.equal(await preview.count(), 6);
-  const plotLayout = () =>
-    page.locator(".film-summary").evaluate((summary) => {
-      const poster = summary
-        .querySelector(".poster-trigger")
-        .getBoundingClientRect();
-      const range = document.createRange();
-      range.selectNodeContents(summary.querySelector(".synopsis"));
-      const lines = [...range.getClientRects()];
-      return {
-        beside: lines[0].left >= poster.right && lines[0].top < poster.bottom,
-        below: lines.some(
-          (line) =>
-            line.top >= poster.bottom && Math.abs(line.left - poster.left) < 1,
-        ),
-      };
-    });
-  assert.deepEqual(await plotLayout(), { beside: true, below: true });
-  await page.locator(".popup").evaluate(async (el) => {
-    await Promise.all(
-      el.getAnimations().map((animation) => animation.finished),
+  const cast = page.locator(".credits-toggle");
+  await cast.waitFor();
+  const hero = page.locator(".film-backdrop");
+  await hero.waitFor();
+  assert.equal(await hero.getAttribute("src"), films[0].backdrop);
+  assert.equal(
+    await page
+      .getByRole("link", { name: "Watch trailer" })
+      .getAttribute("href"),
+    films[0].trailer,
+  );
+  const tab = (name) => page.getByRole("tab", { name, exact: true });
+  const preview = page.locator(".credit-window");
+  const checkPreview = async () => {
+    assert.equal(await cast.getAttribute("aria-expanded"), "false");
+    assert.equal(
+      await preview.locator("li").first().innerText(),
+      "Timothée Chalamet",
     );
-  });
-  const checkPosterGap = async () => {
-    const gaps = await page.locator(".film-summary").evaluate((summary) => {
-      const poster = summary
-        .querySelector(".poster-trigger")
-        .getBoundingClientRect();
-      const meta = summary.querySelector(".film-meta").getBoundingClientRect();
-      const range = document.createRange();
-      range.selectNodeContents(summary.querySelector(".synopsis"));
-      const below = [...range.getClientRects()].find(
-        (line) => line.left < poster.right,
-      );
-      return [meta.left - poster.right, below.top - poster.bottom];
+    const rows = await preview.evaluate((el) => {
+      const bottom = el.getBoundingClientRect().bottom;
+      return new Set(
+        [...el.querySelectorAll("li")]
+          .map((item) => item.getBoundingClientRect().bottom)
+          .filter((y) => y <= bottom + 0.1),
+      ).size;
     });
-    assert.ok(Math.abs(gaps[0] - gaps[1]) < 1, `Poster gaps: ${gaps}`);
+    assert.equal(rows, 3);
   };
-  await checkPosterGap();
-  const desktopDialogPoster = await page
-    .locator(".poster-trigger")
-    .boundingBox();
-  assert.ok(
-    desktopDialogPoster.width >= 110 && desktopDialogPoster.width <= 140,
-    `Desktop dialog poster width: ${desktopDialogPoster.width}`,
-  );
-  assert.ok(
-    Math.abs(desktopDialogPoster.height - desktopDialogPoster.width * 1.5) < 1,
-  );
+  await checkPreview();
+  const entriesInDialog = await page.evaluate(async () => {
+    const { agent } = await import("/src/lib/ui-test-bridge.js");
+    return agent.snapshot().map((entry) => entry.label);
+  });
+  assert.ok(entriesInDialog.includes("Film information"));
+  await tab("Crew").click();
+  await preview.getByText("Hans Zimmer").waitFor();
+  await key("ArrowRight");
+  await preview.getByText("Legendary Pictures").waitFor();
+  await tab("Releases").click();
+  await preview.getByText("United States · Theatrical").waitFor();
+  await tab("Cast").click();
   await page.setViewportSize({ width: 375, height: 800 });
-  const mobileDialogPoster = await page
-    .locator(".poster-trigger")
-    .boundingBox();
-  assert.ok(
-    mobileDialogPoster.width >= 136 && mobileDialogPoster.width <= 140,
-    `Mobile dialog poster width: ${mobileDialogPoster.width}`,
+  const dialog = page.locator(".film-popup");
+  await dialog.evaluate(async (el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished)),
   );
-  assert.ok(
-    Math.abs(mobileDialogPoster.height - mobileDialogPoster.width * 1.5) < 1,
-  );
-  const mobileMeta = await page.locator(".film-meta").boundingBox();
-  assert.ok(Math.abs(mobileMeta.y - mobileDialogPoster.y) < 1);
-  assert.ok(mobileMeta.x >= mobileDialogPoster.x + mobileDialogPoster.width);
-  assert.deepEqual(await plotLayout(), { beside: false, below: true });
-  await preview.nth(4).waitFor({ state: "detached" });
-  await checkPosterGap();
-  assert.equal(await preview.count(), 4);
-  await page.setViewportSize({ width: 1250, height: 800 });
+  assert.equal((await dialog.boundingBox()).height, 800);
+  assert.ok(await dialog.evaluate((el) => el.scrollWidth === el.clientWidth));
+  await checkPreview();
   await cast.click();
-  const actor = page
-    .locator(".cast-panel")
-    .getByText(films[0].cast.at(-1), { exact: true });
-  await actor.waitFor();
+  const actor = preview.getByText(films[0].cast.at(-1), { exact: true });
+  assert.ok(
+    await actor.evaluate(
+      (el) =>
+        el.getBoundingClientRect().bottom <=
+        el.closest(".credit-window").getBoundingClientRect().bottom + 1,
+    ),
+  );
   assert.equal(await cast.getAttribute("aria-expanded"), "true");
   assert.equal(await cast.innerText(), "Show less");
   await key("Space");
-  await actor.waitFor({ state: "hidden" });
+  await checkPreview();
+  await page.setViewportSize({ width: 1250, height: 800 });
   await key("Escape");
   await page.locator(".film-meta").waitFor({ state: "detached" });
   await search.fill("");
@@ -467,10 +461,15 @@ try {
     assert.equal((await details.innerText()).split(" · ").at(-1), production);
     if (title === shortCast.title) {
       assert.deepEqual(
-        await page.locator(".cast li").allTextContents(),
+        await preview.locator("li").allTextContents(),
         shortCast.cast,
       );
       assert.equal(await cast.count(), 0);
+      assert.equal(await hero.count(), 0);
+      assert.equal(
+        await page.getByRole("link", { name: "Watch trailer" }).getAttribute("href"),
+        "https://www.youtube.com/results?search_query=Perfect%20Days%20trailer",
+      );
     }
     await key("Escape");
     await details.waitFor({ state: "detached" });

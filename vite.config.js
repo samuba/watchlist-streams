@@ -29,6 +29,7 @@ export default defineConfig({
             "segmented-control",
             "select",
             "stepper",
+            "tabs",
           ].map((part) => "@ui-sdk/svelte/" + part),
         ],
       },
