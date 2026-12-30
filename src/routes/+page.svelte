@@ -89,6 +89,8 @@
     film = $state(null),
     message = $state(""),
     busy = $state(false);
+  let posterRect = $state(),
+    metadataRect = $state();
   let castWidth = $state(0);
   let castColumns = $derived(castWidth >= 440 ? 3 : castWidth >= 280 ? 2 : 1);
   let previewSize = $derived(castColumns * 2);
@@ -961,7 +963,12 @@
                 class="poster-trigger"
                 aria-label={"Enlarge poster for " + film.title}
               >
-                <img class="rounded-md" src={film.poster} alt="" />
+                <img
+                  class="rounded-md"
+                  bind:contentRect={posterRect}
+                  src={film.poster}
+                  alt=""
+                />
               </DialogTrigger>
               <DialogContent class="poster-viewer">
                 <DialogTitle class="sr-only">{film.title} poster</DialogTitle>
@@ -986,7 +993,7 @@
               </DialogContent>
             </Dialog>
           {/if}
-          <div class="film-meta">
+          <div class="film-meta" bind:contentRect={metadataRect}>
             <p class="film-facts">
               {[
                 film.year,
@@ -1020,7 +1027,14 @@
             {@render ratings(film, true)}
           </div>
         </div>
-        {#if film.overview}<p class="synopsis">{film.overview}</p>{/if}
+        {#if film.overview}<p
+            class="synopsis"
+            style:--remaining={film.poster && posterRect?.height > metadataRect?.height
+              ? `${posterRect.height - metadataRect.height}px`
+              : undefined}
+          >
+            {film.overview}
+          </p>{/if}
       </div>
       {#if film.cast?.length}
         <section class="cast" style:--columns={castColumns}>

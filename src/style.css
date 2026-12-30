@@ -733,6 +733,11 @@ footer a {
     border-radius: 0;
   }
 }
+.film-summary {
+  --poster-gap: 18px;
+  /* Inter's text starts 2px below the synopsis line box. */
+  --plot-gap: calc(var(--poster-gap) - 2px);
+}
 @media (width > 520px) {
   .film-summary {
     display: flow-root;
@@ -743,10 +748,15 @@ footer a {
   .poster-trigger {
     float: left;
     width: clamp(110px, 24vw, 140px);
-    margin-right: 18px;
+    margin-right: var(--poster-gap);
+    margin-bottom: calc(var(--plot-gap) - 1px);
   }
-  .film-meta {
-    margin-bottom: 10px;
+  .film-summary .synopsis {
+    /* Align the first full-width line with the poster gap, allowing for subpixel rounding. */
+    padding-top: 10px;
+    padding-top: calc(
+      5px + mod(var(--remaining, 0px) + var(--plot-gap) - 5px, 1lh)
+    );
   }
 }
 .poster-trigger {
@@ -840,9 +850,12 @@ footer a {
   gap: 0 14px;
 }
 @media (max-width: 520px) {
+  .film-summary {
+    --poster-gap: 14px;
+  }
   .film-header {
-    margin-bottom: 12px;
-    gap: 14px;
+    margin-bottom: var(--plot-gap);
+    gap: var(--poster-gap);
   }
   .poster-trigger {
     width: min(140px, max(112px, calc(100% - 9.45rem)));

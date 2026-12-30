@@ -303,6 +303,22 @@ try {
       el.getAnimations().map((animation) => animation.finished),
     );
   });
+  const checkPosterGap = async () => {
+    const gaps = await page.locator(".film-summary").evaluate((summary) => {
+      const poster = summary
+        .querySelector(".poster-trigger")
+        .getBoundingClientRect();
+      const meta = summary.querySelector(".film-meta").getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(summary.querySelector(".synopsis"));
+      const below = [...range.getClientRects()].find(
+        (line) => line.left < poster.right,
+      );
+      return [meta.left - poster.right, below.top - poster.bottom];
+    });
+    assert.ok(Math.abs(gaps[0] - gaps[1]) < 1, `Poster gaps: ${gaps}`);
+  };
+  await checkPosterGap();
   const desktopDialogPoster = await page
     .locator(".poster-trigger")
     .boundingBox();
@@ -329,6 +345,7 @@ try {
   assert.ok(mobileMeta.x >= mobileDialogPoster.x + mobileDialogPoster.width);
   assert.deepEqual(await plotLayout(), { beside: false, below: true });
   await preview.nth(4).waitFor({ state: "detached" });
+  await checkPosterGap();
   assert.equal(await preview.count(), 4);
   await page.setViewportSize({ width: 1250, height: 800 });
   await cast.click();
