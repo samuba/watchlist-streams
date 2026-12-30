@@ -45,6 +45,9 @@
 </script>
 
 {#if src}
+  {#if active && loaded}
+    <img class="poster-glow" {src} alt="" decoding="async" />
+  {/if}
   <div class="poster-slot" {@attach observeSlot}>
     {#if active}
       <img

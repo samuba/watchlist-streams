@@ -329,6 +329,12 @@ try {
   );
   const dune = page.locator(".movie").first();
   assert.equal(await dune.locator(".poster-rank").innerText(), "101");
+  const glow = dune.locator(".poster-glow");
+  const glowStyle = async (el) => {
+    await Promise.all(el.getAnimations().map((animation) => animation.finished));
+    const { opacity, filter } = getComputedStyle(el);
+    return { opacity, filter };
+  };
   const badgeOpacity = () =>
     dune.locator(".badges").evaluate((el) => getComputedStyle(el).opacity);
   await page.mouse.move(0, 0);
@@ -336,10 +342,15 @@ try {
     () => getComputedStyle(document.querySelector(".badges")).opacity === "0",
   );
   assert.equal(await badgeOpacity(), "0");
+  assert.equal((await glow.evaluate(glowStyle)).opacity, "0");
+  assert.equal(await glow.getAttribute("src"), films[0].poster);
   await dune.hover();
   await page.waitForFunction(
     () => getComputedStyle(document.querySelector(".badges")).opacity === "1",
   );
+  const hoverGlow = await glow.evaluate(glowStyle);
+  assert.ok(Number(hoverGlow.opacity) > 0);
+  assert.match(hoverGlow.filter, /blur/);
   const critics = dune.getByRole("link", { name: /Rotten Tomatoes critics/ });
   assert.match(await critics.innerText(), /92%/);
   assert.equal(
@@ -376,6 +387,10 @@ try {
   }
   await dune.locator(".movie-trigger").click();
   const dialogPoster = page.locator(".poster-trigger");
+  assert.deepEqual(
+    await dialogPoster.locator(".poster-glow").evaluate(glowStyle),
+    hoverGlow,
+  );
   assert.equal(await dialogPoster.locator(".poster-rank").innerText(), "101");
   const radius = (el) => getComputedStyle(el).borderRadius;
   assert.equal(
@@ -588,6 +603,10 @@ try {
   await waitForFilms(1);
   await page.locator(".movies.rows").waitFor();
   assert.equal(await page.locator(".rows .poster-rank").innerText(), "101");
+  await dune.hover();
+  assert.deepEqual(await glow.evaluate(glowStyle), hoverGlow);
+  await page.mouse.move(0, 0);
+  assert.equal((await glow.evaluate(glowStyle)).opacity, "0");
   await byName("Clear search").click();
   await waitForFilms(18);
   await page.getByLabel("Grid view").first().click();
