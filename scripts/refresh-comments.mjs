@@ -24,6 +24,14 @@ export async function refreshComments(
       });
       if (saved) log("Saved " + comments.length + " comments for list " + id);
     } catch (error) {
+      if (error.status === 403) {
+        log(
+          "::warning::Letterboxd blocked comments for list " +
+            id +
+            ". No changes made.",
+        );
+        continue;
+      }
       failures++;
       log(
         "Kept saved comments for list " +

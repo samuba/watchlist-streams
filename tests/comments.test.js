@@ -1,6 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { listComments, readComments } from "#lib/server/comments.js";
+import {
+  listComments,
+  readComments,
+  encodeComments,
+  saveComments,
+} from "#lib/server/comments.js";
+
+import { refreshComments } from "../scripts/refresh-comments.mjs";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
 
 const source = "https://letterboxd.com/dave/list/test/";
 
@@ -46,11 +55,6 @@ test("does not fetch watchlists, IMDb lists or arbitrary comment URLs", async ()
   await assert.rejects(listComments(source, load));
   assert.deepEqual(calls, [source]);
 });
-
-import { encodeComments, saveComments } from "#lib/server/comments.js";
-import { refreshComments } from "../scripts/refresh-comments.mjs";
-import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
 
 test("refresh skips failed discussions, shares reads and saves confirmed empty threads", async () => {
   const sources = [
@@ -104,4 +108,20 @@ test("saved comments are replaced only for the matching list and deleted with it
   db.exec("delete from lists");
   assert.equal(read(), undefined);
   db.close();
+});
+
+test("an upstream 403 warns without writing an empty discussion", async () => {
+  const logs = [];
+  const failures = await refreshComments(
+    async ({ action }) => {
+      assert.equal(action, "commentSources");
+      return { sources: [{ id: "a", source }] };
+    },
+    async () => {
+      throw Object.assign(Error("Blocked"), { status: 403 });
+    },
+    (line) => logs.push(line),
+  );
+  assert.equal(failures, 0);
+  assert.match(logs[0], /^::warning::/);
 });

@@ -652,9 +652,21 @@
           </span>
           {#if data.selected.source?.startsWith("https://letterboxd.com/") && data.selected.source.includes("/list/")}
             <span class="meta-sep" aria-hidden="true">·</span>
-            <Button class="manage" onclick={() => show("Comments")}>
-              <MessageCircle size={14} /> Comments
-            </Button>
+            {#if data.selected.hasComments}
+              <Button class="manage" onclick={() => show("Comments")}>
+                <MessageCircle size={14} /> Comments
+              </Button>
+            {:else}
+              <a
+                class="manage"
+                href={data.selected.source + "#comments"}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Comments on Letterboxd"
+              >
+                <MessageCircle size={14} /> Comments <ArrowUpRight size={14} />
+              </a>
+            {/if}
           {/if}
           {#if data.selected.mine}
             <span class="meta-sep" aria-hidden="true">·</span>

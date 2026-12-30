@@ -53,11 +53,16 @@ try {
     timeout: 60000,
   });
   await waitForFilms(16);
+  const externalComments = page.getByRole("link", { name: "Comments on Letterboxd" });
+  assert.equal(await externalComments.getAttribute("href"), "https://letterboxd.com/dave/list/test/#comments");
+  assert.equal(await externalComments.getAttribute("target"), "_blank");
   const commentsUrl = origin + "/api/comments?id=" + listId;
   assert.equal((await page.request.get(commentsUrl + "-missing")).status(), 404);
   localQuery(
     `INSERT INTO list_comments(list_id,data,updated) VALUES ('${listId}', '[{"author":"Sam","text":"A <great> pick!","date":"2d"}]', 1)`,
   );
+  await page.reload({ waitUntil: "networkidle", timeout: 60000 });
+  await waitForFilms(16);
   await byName("Comments").click();
   await page.getByText("A <great> pick!", { exact: true }).waitFor();
   assert.equal(
