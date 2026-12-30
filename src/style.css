@@ -992,18 +992,15 @@ footer a {
     --edge: clamp(12px, 3.78vw, 25px);
     --inset-left: max(var(--edge), env(safe-area-inset-left));
     --inset-right: max(var(--edge), env(safe-area-inset-right));
-    --control-offset: max(env(safe-area-inset-top), min(23.44vw, 19dvh) - 16px);
     background: #181e22;
   }
   .film-close {
-    justify-content: flex-start;
+    position: fixed;
     top: max(10px, env(safe-area-inset-top));
-    margin-inline: -4px;
+    left: calc(var(--inset-left) - 4px);
   }
-  .film-popup:has(.film-backdrop:not([hidden]))::before {
-    content: "";
-    display: block;
-    height: var(--control-offset);
+  .film-close:has(+ .film-backdrop:not([hidden])) {
+    top: max(env(safe-area-inset-top), min(23.44vw, 19svh) - 16px);
   }
   .film-close .mobile-control {
     display: grid;
@@ -1025,7 +1022,6 @@ footer a {
   }
   .film-backdrop {
     height: min(56.25vw, 46dvh);
-    margin-top: calc(-1 * var(--control-offset));
     object-position: center;
     mask-image: linear-gradient(black 66%, transparent);
   }

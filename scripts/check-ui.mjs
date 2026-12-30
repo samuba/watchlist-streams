@@ -474,7 +474,12 @@ try {
         backdrop.height,
     ) < 1,
   );
+  const back = byName("Back");
+  const initialBack = await back.boundingBox();
   await cast.click();
+  await dialog.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  assert.ok(await dialog.evaluate((el) => el.scrollTop > 100));
+  assert.deepEqual(await back.boundingBox(), initialBack);
   const actor = preview.getByText(films[0].cast.at(-1), { exact: true });
   assert.ok(
     await actor.evaluate(
