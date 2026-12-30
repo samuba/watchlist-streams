@@ -533,8 +533,8 @@ try {
     ["Perfect Days", "Germany, Japan"],
   ]) {
     await page.locator(".movie").filter({ hasText: title }).first().click();
-    const details = page.locator(".film-facts");
-    assert.equal((await details.innerText()).split(" · ").at(-1), production);
+    const details = page.locator(".film-meta");
+    assert.ok(!(await details.innerText()).includes(production));
     if (title === shortCast.title) {
       assert.deepEqual(
         await preview.locator("li").allTextContents(),
@@ -653,11 +653,11 @@ try {
   await page.locator(".movie").first().click();
   const popup = page.getByRole("dialog");
   await popup.waitFor();
-  assert.match(await popup.locator(".film-facts").innerText(), /\d+h/);
+  assert.match(await popup.locator(".film-actions .film-runtime").innerText(), /\d+h/);
   assert.ok(await popup.locator(".film-genres").innerText());
   assert.match(
-    await popup.locator(".film-director").innerText(),
-    /^Directed by .+/,
+    await popup.locator(".byline").innerText(),
+    /^\d{4} · Directed by$/i,
   );
   const links = popup.locator(".ratings a");
   assert.equal(await links.count(), 4);
@@ -689,7 +689,11 @@ try {
   const trigger = page.getByRole("button", { name: /Enlarge poster/ });
   const viewer = page.locator(".poster-viewer");
   const metadata = await popup.locator(".film-meta").boundingBox();
-  assert.ok(Math.abs(metadata.y - (await trigger.boundingBox()).y) < 1);
+  const desktopPoster = await trigger.boundingBox();
+  assert.equal((await popup.boundingBox()).width, 888);
+  assert.equal(desktopPoster.width, 224);
+  assert.ok(desktopPoster.x + desktopPoster.width < metadata.x);
+  assert.ok(Math.abs(metadata.y - desktopPoster.y) < 1);
   await trigger.click();
   const poster = viewer.locator("img");
   await poster.waitFor();
@@ -762,7 +766,7 @@ try {
         );
       }),
     );
-    assert.match(await popup.locator(".mobile-runtime").innerText(), /\d+h/);
+    assert.match(await popup.locator(".film-runtime").innerText(), /\d+h/);
   }
   await page.setViewportSize({ width: 375, height: 800 });
   assert.equal(await byName("More film options").count(), 0);

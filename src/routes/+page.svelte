@@ -1167,23 +1167,10 @@
           {/if}
           <div class="film-meta">
             <DialogTitle class="film-title">{film.title}</DialogTitle>
-            <p class="film-facts">
-              {[
-                film.year,
-                runtimeLabel(film.runtime),
-                film.productionCountries
-                  ?.map((code) => countryName.of(code))
-                  .join(", "),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
             {#if film.directors?.length || film.year}
               <p class="film-director">
                 <span class="byline">
-                  {#if film.year}<span class="mobile-year">
-                      {film.year}{film.directors?.length ? " · " : ""}
-                    </span>{/if}
+                  {#if film.year}{film.year}{film.directors?.length ? " · " : ""}{/if}
                   {#if film.directors?.length}{film.kind === "tv"
                       ? "Created by"
                       : "Directed by"}{/if}
@@ -1221,9 +1208,9 @@
                 rel="noreferrer"
               >
                 <Play size={13} fill="currentColor" />
-                <span><span class="desktop-watch">Watch&nbsp;</span>trailer</span>
+                Trailer
               </a>
-              <span class="mobile-runtime">{runtimeLabel(film.runtime)}</span>
+              <span class="film-runtime">{runtimeLabel(film.runtime)}</span>
             </div>
           </div>
         </div>
