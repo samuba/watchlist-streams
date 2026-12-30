@@ -55,8 +55,8 @@ try {
   await waitForFilms(16);
   const commentsUrl = origin + "/api/comments?id=" + listId;
   assert.equal((await page.request.get(commentsUrl + "-missing")).status(), 404);
-  await page.route(commentsUrl, (route) =>
-    route.fulfill({ json: [{ author: "Sam", text: "A <great> pick!", date: "2d" }] }),
+  localQuery(
+    `INSERT INTO list_comments(list_id,data,updated) VALUES ('${listId}', '[{"author":"Sam","text":"A <great> pick!","date":"2d"}]', 1)`,
   );
   await byName("Comments").click();
   await page.getByText("A <great> pick!", { exact: true }).waitFor();

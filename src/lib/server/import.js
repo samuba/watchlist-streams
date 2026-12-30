@@ -133,10 +133,13 @@ export async function page(url, redirects = 0) {
     )
       return page(target.href, redirects + 1);
   }
-  if (!r.ok)
-    throw Error(
+  if (!r.ok) {
+    const error = Error(
       "This public page could not be read. Try a direct list URL or import its CSV export.",
     );
+    error.status = r.status;
+    throw error;
+  }
   const html = await r.text();
   if (/<title>Just a moment/.test(html))
     throw Error("The site blocked access. Try its CSV export.");

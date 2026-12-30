@@ -46,3 +46,62 @@ test("does not fetch watchlists, IMDb lists or arbitrary comment URLs", async ()
   await assert.rejects(listComments(source, load));
   assert.deepEqual(calls, [source]);
 });
+
+import { encodeComments, saveComments } from "#lib/server/comments.js";
+import { refreshComments } from "../scripts/refresh-comments.mjs";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+
+test("refresh skips failed discussions, shares reads and saves confirmed empty threads", async () => {
+  const sources = [
+    { id: "a", source },
+    { id: "b", source: source + "other/" },
+    { id: "c", source: source + "other/" },
+  ];
+  const writes = [];
+  const reads = [];
+  const failures = await refreshComments(
+    async (body) => {
+      if (body.action === "commentSources") return { sources };
+      writes.push(body);
+      return { saved: true };
+    },
+    async (url) => {
+      reads.push(url);
+      if (url === source) throw Error("Blocked");
+      return [];
+    },
+    () => {},
+  );
+  assert.equal(failures, 1);
+  assert.equal(reads.length, 2);
+  assert.deepEqual(
+    writes,
+    sources
+      .slice(1)
+      .map((list) => ({ ...list, action: "comments", comments: [] })),
+  );
+});
+
+test("saved comments are replaced only for the matching list and deleted with it", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec("create table lists(id text primary key, source text)");
+  db.exec(readFileSync("migrations/0005_list_comments.sql", "utf8"));
+  db.prepare("insert into lists values('a',?)").run(source);
+  const binding = {
+    prepare: (sql) => ({
+      bind: (...args) => ({ run: () => db.prepare(sql).run(...args) }),
+    }),
+  };
+  const read = () => db.prepare("select data from list_comments").get()?.data;
+  const data = encodeComments([{ author: "Sam", date: "", text: "Hello" }]);
+  await saveComments(binding, "a", source, data);
+  await saveComments(binding, "a", "wrong", "[]");
+  assert.equal(read(), data);
+  assert.throws(() => encodeComments([{ text: null }]));
+  await saveComments(binding, "a", source, "[]");
+  assert.equal(read(), "[]");
+  db.exec("delete from lists");
+  assert.equal(read(), undefined);
+  db.close();
+});

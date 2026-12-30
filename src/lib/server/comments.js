@@ -64,3 +64,32 @@ export async function listComments(source, load = page) {
     path ? await load("https://letterboxd.com" + path) : html,
   );
 }
+
+export function encodeComments(comments) {
+  if (
+    !Array.isArray(comments) ||
+    !comments.every(
+      (entry) =>
+        typeof entry?.author === "string" &&
+        typeof entry.date === "string" &&
+        typeof entry.text === "string" &&
+        entry.text.trim(),
+    )
+  )
+    throw Error("Invalid comments");
+  const encoded = JSON.stringify(comments);
+  if (new TextEncoder().encode(encoded).length > 1500000)
+    throw Error("Discussion too large");
+  return encoded;
+}
+
+export async function saveComments(db, id, source, encoded) {
+  return db
+    .prepare(
+      `insert into list_comments(list_id,data,updated)
+     select id,?,? from lists where id=? and source=?
+     on conflict(list_id) do update set data=excluded.data,updated=excluded.updated`,
+    )
+    .bind(encoded, Date.now(), id, source)
+    .run();
+}
