@@ -49,7 +49,8 @@
   import { resolve } from "$app/paths";
   import { goto, refreshAll } from "$app/navigation";
   import { page } from "$app/state";
-  import { untrack } from "svelte";
+  import { onMount, untrack } from "svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import { fetchFilms } from "#lib/pages.js";
   import {
     ChevronDown,
@@ -85,6 +86,37 @@
     sort = $state("List order"),
     view = $state("grid");
   let rows = $derived(view === "list");
+  const mobile = new MediaQuery("(max-width: 760px)");
+  const columnOptions = ["1", "2", "3", "4", "5"].map((value) => ({
+    value,
+    label: value + " per row",
+  }));
+  const mobileOptions = columnOptions.slice(0, 4);
+  let posterCounts = $state({ mobile: "3", desktop: "4" });
+  let screenSize = $derived(mobile.current ? "mobile" : "desktop");
+  let columnChoices = $derived(mobile.current ? mobileOptions : columnOptions);
+
+  onMount(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("posterCounts"));
+      if (mobileOptions.some((option) => option.value === saved?.mobile))
+        posterCounts.mobile = saved.mobile;
+      if (columnOptions.some((option) => option.value === saved?.desktop))
+        posterCounts.desktop = saved.desktop;
+    } catch {
+      // Keep the defaults if browser storage is blocked or malformed.
+    }
+  });
+
+  function selectColumns(value) {
+    posterCounts[screenSize] = value;
+    try {
+      localStorage.setItem("posterCounts", JSON.stringify(posterCounts));
+    } catch {
+      // The selection still works for this page.
+    }
+  }
+
   let dialogOpen = $state(false),
     modal = $state(""),
     film = $state(null),
@@ -718,6 +750,14 @@
           </SelectTrigger>
           {@render options(sorts, "end")}
         </Select>
+        {#if !rows}
+          <Select value={posterCounts[screenSize]} onValueChange={selectColumns}>
+            <SelectTrigger class="poster-count" aria-label="Posters per row">
+              {posterCounts[screenSize]} per row <ChevronDown size={14} />
+            </SelectTrigger>
+            {@render options(columnChoices, "end")}
+          </Select>
+        {/if}
         <SegmentedControl
           class="views"
           aria-label="Film layout"
@@ -778,7 +818,11 @@
     {#if data.selected.warning || (!modal && message)}<p class="notice">
         {data.selected.warning || message}
       </p>{/if}
-    <section class={["movies", { rows }]}>
+    <section
+      class={["movies", { rows }]}
+      style:--mobile-columns={posterCounts.mobile}
+      style:--desktop-columns={posterCounts.desktop}
+    >
       {#each results as f (f.i)}
         <div class="movie">
           <Button

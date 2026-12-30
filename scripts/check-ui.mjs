@@ -214,8 +214,8 @@ try {
   await page.setViewportSize({ width: 1250, height: 800 });
   await page.mouse.move(0, 0);
   for (const [width, columns] of [
-    [375, 2],
-    [570, 2],
+    [375, 3],
+    [570, 3],
     [720, 3],
     [1024, 4],
     [1920, 4],
@@ -234,6 +234,40 @@ try {
     assert.ok(Math.abs(poster.height - poster.width * 1.5) < 1);
     if (width === 1920) assert.ok(poster.height > 309);
   }
+  const picker = page.getByLabel("Posters per row");
+  const checkColumns = async (count) => {
+    await picker.getByText(count + " per row").waitFor();
+    assert.equal(
+      await page.locator(".movies").evaluate(
+        (grid) => getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+      ),
+      count,
+    );
+  };
+  await picker.click();
+  await page.getByRole("option", { name: "5 per row" }).click();
+  await checkColumns(5);
+  await page.setViewportSize({ width: 375, height: 800 });
+  await checkColumns(3);
+  for (const count of [1, 2, 4]) {
+    await picker.click();
+    assert.equal(await page.getByRole("option").count(), 4);
+    await page.getByRole("option", { name: count + " per row" }).click();
+    await checkColumns(count);
+  }
+  await page.setViewportSize({ width: 320, height: 800 });
+  assert.ok(
+    await page.locator(".movie .ratings").evaluateAll((ratings) =>
+      ratings.every((row) => row.scrollWidth <= row.clientWidth),
+    ),
+    "Ratings fit four columns on narrow screens",
+  );
+  await page.reload({ waitUntil: "networkidle" });
+  await checkColumns(4);
+  await page.setViewportSize({ width: 1250, height: 800 });
+  await checkColumns(5);
+  await picker.click();
+  await page.getByRole("option", { name: "4 per row" }).click();
   assert.equal(
     await page
       .getByRole("radio", { name: "Streaming", exact: true })

@@ -281,10 +281,30 @@ h1 {
   text-underline-offset: 3px;
   font-size: 13px;
 }
-.sort {
+.sort,
+.poster-count {
   font-size: 13px;
+  min-width: 0;
+}
+.sort span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.poster-count {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 14px;
+  white-space: nowrap;
+  min-height: 36px;
+  flex: none;
+}
+.right-tools {
+  min-width: 0;
 }
 .views {
+  flex: none;
   margin-left: 20px;
   gap: 0;
   padding: 3px;
@@ -306,7 +326,7 @@ main.wrap:has(.movies:not(.rows)) {
   max-width: 889px;
 }
 .movies {
-  --columns: 4;
+  --columns: var(--desktop-columns);
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 206.55px));
   justify-content: center;
@@ -490,9 +510,19 @@ main.wrap:has(.movies:not(.rows)) {
   }
 }
 @container (width < 150px) {
-  .ratings {
+  .movie .ratings {
+    flex-wrap: wrap;
     font-size: 11px;
     gap: 2px;
+  }
+}
+@container (width < 115px) {
+  .movie .title {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .movie .title strong {
+    max-width: 100%;
   }
 }
 .movie .ratings :is(.dots, .imdb, .rotten > [aria-hidden="true"]) {
@@ -1006,7 +1036,7 @@ input {
     width: 92%;
   }
   .movies:not(.rows) {
-    --columns: 3;
+    --columns: var(--mobile-columns);
   }
   .brand {
     font-size: 18px;
@@ -1096,7 +1126,6 @@ input {
 }
 @media (max-width: 570px) {
   .movies:not(.rows) {
-    --columns: 2;
     gap: 24px 13px;
   }
   .toolbar {
@@ -1112,6 +1141,8 @@ input {
   }
   .right-tools {
     justify-content: space-between;
+    width: 100%;
+    flex: auto;
   }
   .sort span,
   .sort svg:last-child {
