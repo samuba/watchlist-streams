@@ -30,6 +30,7 @@ const waitForFilms = async (n) =>
   );
 page.setDefaultTimeout(5000);
 try {
+  films.forEach((film, index) => (film.rank = index + 101));
   Object.assign(films[0], {
     backdrop: "/test-backdrop.svg",
     tagline: "Long live the fighters.",
@@ -58,7 +59,7 @@ try {
   const listName =
     "Test watchlist with a very long title that stays readable without being truncated on narrower screens";
   localQuery(
-    `INSERT INTO lists(id, name, description, source, source_owner, public, items) VALUES ('${listId}', '${listName}', '${description.replaceAll("'", "''")}', 'https://letterboxd.com/dave/watchlist/', 'Dave Vis', 1, '${JSON.stringify(films).replaceAll("'", "''")}')`,
+    `INSERT INTO lists(id, name, description, source, source_owner, public, items) VALUES ('${listId}', '${listName}', '${description.replaceAll("'", "''")}', 'https://letterboxd.com/dave/list/favorites/', 'Dave Vis', 1, '${JSON.stringify(films).replaceAll("'", "''")}')`,
   );
   await page.route("**/posters/*.jpg", (route) =>
     route.fulfill({
@@ -136,7 +137,7 @@ try {
   assert.notEqual(titleStyles.textOverflow, "ellipsis");
   assert.match(await titleEl.innerText(), new RegExp(listName));
   assert.doesNotMatch(await titleEl.innerText(), /list of films/i);
-  const byEl = titleEl.locator(".list-by");
+  const byEl = page.locator(".list-meta .list-by");
   assert.equal(await byEl.innerText(), "by Dave Vis");
   const byStyles = await byEl.evaluate((el) => {
     const s = getComputedStyle(el);
@@ -158,7 +159,16 @@ try {
   assert.ok(logoBox.x + logoBox.width <= titleBox.x + 1);
   assert.ok(chevronBox.x >= titleBox.x + titleBox.width - 1);
   assert.ok(chevronBox.width > 0 && chevronBox.height > 0);
-  assert.ok(addBox.y >= titleBox.y + titleBox.height - 2);
+  assert.ok(addBox.x >= chevronBox.x + chevronBox.width);
+  const checkByline = async () => {
+    const logo = await headingLogo.boundingBox();
+    const title = await titleEl.boundingBox();
+    const by = await byEl.boundingBox();
+    assert.ok(Math.abs(by.x - logo.x) < 1);
+    const gap = by.y - title.y - title.height;
+    assert.ok(gap >= 0 && gap <= 5, `Byline gap: ${gap}px`);
+  };
+  await checkByline();
   assert.ok(countBox.y >= titleBox.y + titleBox.height - 2);
   await headingTrigger.click();
   await page.getByRole("listbox").waitFor();
@@ -197,6 +207,7 @@ try {
   await page.setViewportSize({ width: 375, height: 800 });
   await expandNotes.waitFor();
   assert.equal(await page.locator(".list-meta .count").isVisible(), true);
+  await checkByline();
   const mobileChevronBox = await headingChevron.boundingBox();
   assert.ok(
     mobileChevronBox.x >= 0 &&
@@ -317,6 +328,7 @@ try {
     ["Streaming", "Rent or buy", "All films"],
   );
   const dune = page.locator(".movie").first();
+  assert.equal(await dune.locator(".poster-rank").innerText(), "101");
   const badgeOpacity = () =>
     dune.locator(".badges").evaluate((el) => getComputedStyle(el).opacity);
   await page.mouse.move(0, 0);
@@ -363,6 +375,21 @@ try {
     );
   }
   await dune.locator(".movie-trigger").click();
+  const dialogPoster = page.locator(".poster-trigger");
+  assert.equal(await dialogPoster.locator(".poster-rank").innerText(), "101");
+  const radius = (el) => getComputedStyle(el).borderRadius;
+  assert.equal(
+    await dialogPoster.evaluate(radius),
+    await dune.locator(".poster").evaluate(radius),
+  );
+  assert.equal(
+    await dialogPoster.locator(".poster-glow").getAttribute("src"),
+    films[0].poster,
+  );
+  assert.equal(
+    (await page.locator(".film-genres").textContent()).trim(),
+    "Science Fiction · Adventure",
+  );
   const cast = page.locator(".credits-toggle");
   await cast.waitFor();
   const hero = page.locator(".film-backdrop");
@@ -560,6 +587,7 @@ try {
   assert.ok(result.ok, result.error?.message);
   await waitForFilms(1);
   await page.locator(".movies.rows").waitFor();
+  assert.equal(await page.locator(".rows .poster-rank").innerText(), "101");
   await byName("Clear search").click();
   await waitForFilms(18);
   await page.getByLabel("Grid view").first().click();
@@ -584,6 +612,10 @@ try {
     await page.locator(".sort").click();
     await page.getByRole("option", { name: option, exact: true }).click();
     assert.equal(await firstTitle.innerText(), title);
+    assert.equal(
+      await page.locator(".poster-rank").first().innerText(),
+      String(films.find((film) => film.title === title).rank),
+    );
   }
   await page.getByRole("radio", { name: "Streaming", exact: true }).click();
   assert.equal(
@@ -816,6 +848,7 @@ try {
     {
       id: "list-lb",
       name: "Letterboxd Favorites",
+      sourceOwner: "Dave Vis",
       source: "https://letterboxd.com/dave/list/favorites/",
       origin: "letterboxd",
       public: 1,
@@ -860,6 +893,7 @@ try {
         name: data.push(item.name) - 1,
         source: data.push(item.source) - 1,
         origin: data.push(item.origin) - 1,
+        sourceOwner: data.push(item.sourceOwner ?? null) - 1,
         public: data.push(item.public) - 1,
         mine: data.push(item.mine) - 1,
         count: data.push(item.count) - 1,
@@ -896,6 +930,10 @@ try {
   assert.equal(await page.locator(".account-list-row").count(), 2);
   assert.equal(await page.locator(".account-list-row .source-logo.dots").count(), 1);
   assert.equal(await page.locator(".account-list-row .source-logo.imdb").count(), 1);
+  const accountBy = page.locator(".account-list-row .list-by");
+  assert.equal(await accountBy.innerText(), "by Dave Vis");
+  const accountLogo = page.locator(".account-list-row .source-logo.dots");
+  assert.equal((await accountBy.boundingBox()).x, (await accountLogo.boundingBox()).x);
   const accountEntries = await page.evaluate(async () => {
     const { agent } = await import("/src/lib/ui-test-bridge.js");
     return agent
@@ -1160,6 +1198,7 @@ try {
   releaseFilms();
   await waitForFilms(60);
   assert.equal(await page.locator(".movie-skeleton").count(), 0);
+  assert.equal(await page.locator(".poster-rank").count(), 0);
 
   // Wait for visible posters to be requested while held; offscreen posters must wait.
   await page.waitForFunction(() => document.querySelectorAll(".movie img.art").length >= 4);

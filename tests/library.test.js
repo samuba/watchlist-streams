@@ -218,6 +218,26 @@ test("Letterboxd list pagination and film metadata", () => {
   ]);
   assert.equal(result.description, "");
 });
+test("Letterboxd uses displayed list numbers, never implicit poster indices", () => {
+  const source = "https://letterboxd.com/dave/list/favorites/";
+  const poster = (slug, index) =>
+    `<div data-item-slug="${slug}" data-item-link="/film/${slug}/" data-list-index="${index}"></div>`;
+  const { items } = readList(
+    `<ul class="poster-list">
+       <li class="posteritem numbered-list-item">${poster("one", 100)}
+         <p class="list-number">101</p></li>
+       <li class="posteritem numbered-list-item">${poster("two", 101)}
+         <p class="list-number">102</p></li>
+     </ul>${poster("one", 0)}`,
+    source,
+  );
+  assert.deepEqual(items.map((item) => item.rank), [101, 102]);
+  const plain = readList(
+    `<li class="posteritem">${poster("one", 0)}</li>`,
+    source,
+  );
+  assert.ok(!("rank" in plain.items[0]));
+});
 test("Letterboxd list names keep the original title and owner apart", () => {
   const result = readList(
     `<title>&lrm;IMDb Top 250, a list of films by Dave Vis &bull; Letterboxd</title>

@@ -245,7 +245,8 @@ function applyProviders(f, details) {
   );
 }
 export async function lookup(input, env) {
-  const f = { ...input };
+  // Ranks belong to list entries and must never enter the shared film cache.
+  const { rank, ...f } = input;
   let credits = [];
   let directors = [];
   const token = env.TMDB_TOKEN?.trim();

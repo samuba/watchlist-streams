@@ -117,10 +117,11 @@ test("lookup keeps the existing movie details path", async (t) => {
     throw Error("unexpected " + href);
   });
   const result = await lookup(
-    { tmdb: 693134, title: "Dune: Part Two", year: "2024", lb: 4.4 },
+    { tmdb: 693134, title: "Dune: Part Two", year: "2024", lb: 4.4, rank: 7 },
     { TMDB_TOKEN: "test" },
   );
   assert.equal(result.kind, "movie");
+  assert.ok(!("rank" in result));
   assert.equal(result.tmdb, 693134);
   assert.equal(result.trailer, "https://www.youtube.com/watch?v=Way9Dexny3w");
   assert.equal(result.backdrop, "https://image.tmdb.org/t/p/w1280/desert.jpg");

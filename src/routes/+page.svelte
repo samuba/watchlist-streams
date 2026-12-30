@@ -578,6 +578,11 @@
     {/each}
   </SelectContent>
 {/snippet}
+{#snippet posterRank(rank)}
+  {#if rank}
+    <span class="poster-rank" aria-hidden="true">{rank}</span>
+  {/if}
+{/snippet}
 {#snippet icon(n)}
   {#if icons[n]}<img
       class="provider"
@@ -718,10 +723,7 @@
           {#if selected.origin}
             <SourceLogo origin={selected.origin} size="heading" />
           {/if}
-          <h1>
-            {selected.name}{#if selected.sourceOwner}
-              <span class="list-by">by {selected.sourceOwner}</span>{/if}
-          </h1>
+          <h1>{selected.name}</h1>
           <span class="heading-chevron" aria-hidden="true">
             <ChevronDown size={17} />
           </span>
@@ -734,25 +736,22 @@
           "start",
         )}
       </Select>
-      <div class="list-bar">
-        <div class="list-meta">
-          <span class="count">
-            {totalCount} {totalCount === 1 ? "film" : "films"}
-          </span>
-          {#if selected.mine}
-            <span class="meta-sep" aria-hidden="true">·</span>
-            <Button
-              class="manage"
-              onclick={() => show("Manage list")}
-            >
-              {#if selected.public}<Globe size={14} />Public{:else}<Lock
-                  size={14}
-                />Private{/if} · Manage list
-            </Button>
-          {/if}
-        </div>
-        <Button class="primary" onclick={add}><Plus size={19} /> Add list</Button>
+      <div class="list-meta">
+        {#if selected.sourceOwner}
+          <span class="list-by">by {selected.sourceOwner}</span>
+        {/if}
+        <span class="count">
+          {totalCount} {totalCount === 1 ? "film" : "films"}
+        </span>
+        {#if selected.mine}
+          <Button class="manage" onclick={() => show("Manage list")}>
+            {#if selected.public}<Globe size={14} />Public{:else}<Lock
+                size={14}
+              />Private{/if} · Manage list
+          </Button>
+        {/if}
       </div>
+      <Button class="primary" onclick={add}><Plus size={19} /> Add list</Button>
     </div>
     {#if selected.description}
       <div class="list-about">
@@ -770,10 +769,10 @@
       </div>
     {/if}
     <div class="toolbar">
-      <div class="flex items-center gap-2">
+      <div class="availability-tools">
         <SegmentedControl
           aria-label="Availability"
-          class="flex gap-2"
+          class="availability"
           bind:value={mode}
         >
           {#each modes as m (m)}<SegmentedControlItem class="pill" value={m}>
@@ -926,7 +925,10 @@
           <div class="movie">
             <Button
               class="movie-trigger"
-              aria-label={f.title + " " + (f.year || "")}
+              aria-label={f.title +
+                " " +
+                (f.year || "") +
+                (f.rank ? ", rank " + f.rank : "")}
               onclick={() => {
                 film = f;
                 show("Film details");
@@ -934,6 +936,7 @@
             />
             <div class="poster">
               <PosterImage src={f.poster} alt={f.title} loader={posterLoader} />
+              {@render posterRank(f.rank)}
               <div class="badges">
                 {#if f.o.included.length}
                   {#each f.o.included
@@ -1135,11 +1138,9 @@
                 class="poster-trigger"
                 aria-label={"Enlarge poster for " + film.title}
               >
-                <img
-                  class="rounded-md"
-                  src={film.poster}
-                  alt=""
-                />
+                <img class="poster-glow" src={film.poster} alt="" />
+                <img src={film.poster} alt="" />
+                {@render posterRank(film.rank)}
               </DialogTrigger>
               <DialogContent class="poster-viewer">
                 <DialogTitle class="sr-only">{film.title} poster</DialogTitle>
@@ -1203,7 +1204,11 @@
               </p>
             {/if}
             {#if film.genres?.length}
-              <p class="film-genres">{film.genres.join(", ")}</p>
+              <p class="film-genres">
+                {#each film.genres as genre, index (genre)}
+                  <span>{#if index}<span class="genre-separator">{" · "}</span>{/if}{genre}</span>
+                {/each}
+              </p>
             {/if}
             <div class="film-actions">
               <a

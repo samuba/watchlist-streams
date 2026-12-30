@@ -296,6 +296,16 @@ function letterboxdIdentity(html, source) {
   if (fromName) name = fromName[1].trim();
   return { name: name || "Watchlist", sourceOwner };
 }
+function letterboxdRank(poster) {
+  const entry = poster.parent;
+  if (entry?.name !== "li") return;
+  const label = entry.children.find((node) =>
+    node.attribs?.class?.split(/\s+/).includes("list-number"),
+  );
+  if (!label) return;
+  const value = textContent(label).trim();
+  if (/^[1-9]\d{0,3}$/.test(value)) return Number(value);
+}
 export function readList(html, source) {
   const title = pageTitle(html);
   if (source.startsWith("https://www.imdb.com/"))
@@ -317,10 +327,13 @@ export function readList(html, source) {
       slug = a["data-item-slug"];
     if (slug && a["data-item-link"]?.startsWith("/film/")) {
       const name = a["data-item-name"] || slug;
+      const rank = letterboxdRank(t);
+      if (!rank && items.has(slug)) continue;
       items.set(slug, {
         slug,
         title: name.replace(/ \(\d{4}\)$/, ""),
         year: name.match(/\((\d{4})\)$/)?.[1],
+        ...(rank && { rank }),
       });
     }
     if (a.class?.includes("next") && /\/page\/\d+/.test(a.href)) next = true;

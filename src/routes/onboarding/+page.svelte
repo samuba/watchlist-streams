@@ -28,7 +28,6 @@
     ArrowRight,
     Check,
     ChevronDown,
-    Film,
     LogOut,
   } from "@lucide/svelte";
   import { countries, countryName, flag } from "#lib/shared.js";
@@ -185,16 +184,7 @@
 
 <div class="wizard-stage">
   <main class="wrap wizard-page">
-    <div class="wizard-hero">
-      <span class="wizard-badge">
-        <Film size={13} aria-hidden="true" />Welcome
-      </span>
-      <h1>Set up your watchlist</h1>
-      <p class="wizard-subtitle">
-        Pick your streaming services and import your first list to see where
-        every film is streaming.
-      </p>
-    </div>
+    <h1>Set up your watchlist</h1>
 
     <section class="wizard-card">
       <Stepper

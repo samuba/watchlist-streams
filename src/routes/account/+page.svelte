@@ -275,16 +275,15 @@
                   {#if list.origin}
                     <SourceLogo origin={list.origin} size="sm" />
                   {/if}
-                  <span
-                    >{list.name}{#if list.sourceOwner}
-                      <span class="list-by">by {list.sourceOwner}</span>{/if}</span
-                  >
+                  <span>{list.name}</span>
                 </a>
                 <div class="account-list-meta">
+                  {#if list.sourceOwner}
+                    <span class="list-by">by {list.sourceOwner}</span>
+                  {/if}
                   <span>
                     {list.count} {list.count === 1 ? "film" : "films"}
                   </span>
-                  <span aria-hidden="true">·</span>
                   <span class="account-visibility">
                     {#if list.public}<Globe size={13} />Public{:else}<Lock
                         size={13}
