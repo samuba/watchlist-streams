@@ -349,8 +349,9 @@ try {
     () => getComputedStyle(document.querySelector(".badges")).opacity === "1",
   );
   const hoverGlow = await glow.evaluate(glowStyle);
-  assert.ok(Number(hoverGlow.opacity) > 0);
-  assert.match(hoverGlow.filter, /blur/);
+  assert.equal(hoverGlow.opacity, "0.62");
+  assert.match(hoverGlow.filter, /blur\(18px\)/);
+  assert.match(hoverGlow.filter, /saturate\(1\.8\)/);
   const critics = dune.getByRole("link", { name: /Rotten Tomatoes critics/ });
   assert.match(await critics.innerText(), /92%/);
   assert.equal(
