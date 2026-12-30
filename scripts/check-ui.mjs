@@ -453,6 +453,14 @@ try {
         ) < 1,
     ),
   );
+  await synopsis.click();
+  await byName("Show less").waitFor();
+  await synopsis.click();
+  assert.ok(await byName("Show less").isVisible());
+  assert.ok(
+    await synopsis.evaluate((el) => el.clientHeight === el.scrollHeight),
+  );
+  await byName("Show less").click();
   await byName("Read more").click();
   assert.ok(
     await synopsis.evaluate((el) => el.clientHeight === el.scrollHeight),

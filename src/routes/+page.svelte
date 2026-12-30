@@ -251,12 +251,19 @@
   let missingCount = $derived(records.length - loadedCount);
   let plotOpen = $state(false);
   let plotLong = $state(false);
-  function measurePlot(node) {
+  function expandablePlot(node) {
     const observer = new ResizeObserver(() => {
       if (!plotOpen) plotLong = node.scrollHeight > node.clientHeight + 1;
     });
     observer.observe(node);
-    return () => observer.disconnect();
+    function expand() {
+      if (plotLong) plotOpen = true;
+    }
+    node.addEventListener("click", expand);
+    return () => {
+      observer.disconnect();
+      node.removeEventListener("click", expand);
+    };
   }
   let notesEl = $state();
   let notesOpen = $state(false);
@@ -1168,7 +1175,7 @@
         <div class="film-plot">
           {#if film.tagline}<p class="tagline">{film.tagline}</p>{/if}
           {#if film.overview}
-            <p class={["synopsis", { collapsed: !plotOpen }]} {@attach measurePlot}>
+            <p class={["synopsis", { collapsed: !plotOpen }]} {@attach expandablePlot}>
               {film.overview}
             </p>
             {#if plotLong}

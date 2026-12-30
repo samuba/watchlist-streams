@@ -1143,6 +1143,9 @@ footer a {
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+  .synopsis.collapsed:has(+ .plot-toggle) {
+    cursor: pointer;
+  }
   .plot-toggle {
     display: block;
     font-size: 13px;
