@@ -5,6 +5,7 @@ import { basename } from "node:path";
 import films from "../tests/fixtures/films.json" with { type: "json" };
 
 const listId = crypto.randomUUID();
+const secondListId = crypto.randomUUID();
 function localQuery(sql) {
   execFileSync(
     "wrangler",
@@ -1090,11 +1091,132 @@ try {
     value: onboardingUrl,
     share: true,
   });
+
+  // Verify instant list switching with skeletons, cookie-backed SSR persistence,
+  // and two-stage deferred poster loading (visible first, then near-fold).
+  const secondListName = "Big deferred test list";
+  const bigFilms = Array.from({ length: 60 }, (_, idx) => {
+    const base = films[idx % films.length];
+    return {
+      title: `${base.title} #${idx + 1}`,
+      year: base.year,
+      slug: `${base.slug || "film"}-copy-${idx}`,
+      poster: `/posters/deferred-${idx}.jpg`,
+      regions: { DE: { flatrate: ["Netflix"] } },
+      updated: 1,
+    };
+  });
+  localQuery(
+    `INSERT INTO lists(id, name, public, items) VALUES ('${secondListId}', '${secondListName}', 1, '${JSON.stringify(bigFilms).replaceAll("'", "''")}')`,
+  );
+  await page.reload({ waitUntil: "networkidle", timeout: 60000 });
+  await waitForFilms(16);
+
+  let releaseFilms;
+  const filmsHeld = new Promise((resolve) => {
+    releaseFilms = resolve;
+  });
+  await page.route("**/api/films?*", async (route) => {
+    const reqUrl = new URL(route.request().url());
+    if (reqUrl.searchParams.get("id") === secondListId) {
+      await filmsHeld;
+    }
+    await route.continue();
+  });
+
+  let holdVisible = true;
+  let releaseVisible;
+  const visibleHeld = new Promise((resolve) => {
+    releaseVisible = resolve;
+  });
+  const requestedDeferred = new Set();
+  await page.route("**/posters/deferred-*.jpg", async (route) => {
+    const match = route.request().url().match(/deferred-(\d+)\.jpg/);
+    const idx = match ? Number(match[1]) : -1;
+    requestedDeferred.add(idx);
+    if (holdVisible && idx < 12) {
+      await visibleHeld;
+    }
+    await route.fulfill({
+      path:
+        "tests/fixtures/posters/" +
+        basename(films[idx % films.length].poster),
+    });
+  });
+
+  await page.locator(".heading").click();
+  await page.getByRole("option", { name: secondListName }).click();
+  // Heading, count, and skeletons must switch immediately before /api/films responds.
+  await page
+    .locator(".heading h1")
+    .filter({ hasText: secondListName })
+    .waitFor();
+  assert.equal(await page.locator(".list-meta .count").innerText(), "60 films");
+  await page.waitForFunction(
+    () => document.querySelectorAll(".movie-skeleton").length === 16,
+  );
+  assert.equal(await page.locator(".movie").count(), 0);
+
+  releaseFilms();
+  await waitForFilms(60);
+  assert.equal(await page.locator(".movie-skeleton").count(), 0);
+
+  // Wait for visible posters to be requested while held; offscreen posters must wait.
+  await page.waitForFunction(() => document.querySelectorAll(".movie img.art").length >= 4);
+  await page.waitForTimeout(150);
+  assert.ok(
+    [...requestedDeferred].some((idx) => idx < 12),
+    "Expected visible posters to be requested",
+  );
+  assert.equal(
+    [...requestedDeferred].some((idx) => idx >= 16),
+    false,
+    `Offscreen posters requested before visible ones finished: ${[...requestedDeferred].join(",")}`,
+  );
+
+  // Release visible posters; near-fold posters should preload, far-bottom ones should stay deferred.
+  holdVisible = false;
+  releaseVisible();
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll('.movie img.art[src*="deferred-16.jpg"]')
+        .length === 1,
+  );
+  assert.equal(
+    requestedDeferred.has(59),
+    false,
+    "Far-below-fold poster should not load before scrolling",
+  );
+
+  // Scrolling to the bottom loads the remaining posters.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll('.movie img.art[src*="deferred-59.jpg"]')
+        .length === 1,
+  );
+
+  // Server-rendered "/" uses the saved last-list cookie automatically.
+  await page.waitForURL("**/?list=" + secondListId);
+  await page.unroute("**/api/films?*");
+  const ssrRes = await page.request.get(origin + "/");
+  assert.equal(ssrRes.status(), 200);
+  const ssrHtml = await ssrRes.text();
+  assert.match(ssrHtml, new RegExp("<h1[^>]*>[\\s\\S]*" + secondListName));
+  assert.match(ssrHtml, /movie-skeleton/);
+
+  await page.goto(origin + "/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page
+    .locator(".heading h1")
+    .filter({ hasText: secondListName })
+    .waitFor();
+  await waitForFilms(60);
+
   assert.deepEqual(errors, []);
   console.log(
     "UI, keyboard, OTP, account page, onboarding wizard and agent checks passed",
   );
 } finally {
   await browser.close();
-  localQuery(`DELETE FROM lists WHERE id='${listId}'`);
+  localQuery(`DELETE FROM lists WHERE id IN ('${listId}', '${secondListId}')`);
 }

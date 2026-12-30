@@ -68,7 +68,6 @@
     Trash2,
     UserRound,
     SlidersHorizontal,
-    Clapperboard,
     Globe,
     Lock,
     ChevronRight,
@@ -77,10 +76,12 @@
   import { countries, countryName, flag, listLabel, offers } from "#lib/shared.js";
   import { filmList, modes, sorts } from "#lib/film-list.js";
   import { normalizeSearch, searchIndex } from "#lib/search.js";
+  import { createPosterLoader } from "#lib/poster-loader.js";
   import icons from "#lib/icons.json";
   import SourceLogo from "#lib/components/SourceLogo.svelte";
   import ProviderDialog from "#lib/components/ProviderDialog.svelte";
   import AddListForm from "#lib/components/AddListForm.svelte";
+  import PosterImage from "#lib/components/PosterImage.svelte";
   let { data } = $props();
   let query = $state(""),
     mode = $state("Streaming"),
@@ -98,6 +99,8 @@
   let screenSize = $derived(mobile.current ? "mobile" : "desktop");
   let columnChoices = $derived(mobile.current ? mobileOptions : columnOptions);
 
+  const posterLoader = createPosterLoader();
+
   onMount(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("posterCounts"));
@@ -108,6 +111,7 @@
     } catch {
       // Keep the defaults if browser storage is blocked or malformed.
     }
+    return () => posterLoader.destroy();
   });
 
   function selectColumns(value) {
@@ -127,7 +131,74 @@
   let adding = false;
   let email = $state(""),
     otp = $state("");
-  let records = $derived(data.films);
+  let selectedId = $state(untrack(() => data.selected?.id ?? null));
+  $effect(() => {
+    selectedId = data.selected?.id ?? null;
+  });
+  let selected = $derived(
+    data.lists.find((l) => l.id === selectedId) ?? data.selected ?? null,
+  );
+  let records = $state.raw([]);
+  let loadingFilms = $state(untrack(() => Boolean(data.selected?.count)));
+  let loadError = $state("");
+  let loadTrigger = $state(0);
+  $effect(() => {
+    const id = selected?.id;
+    const country = data.country;
+    loadTrigger;
+    if (!id) {
+      records = [];
+      loadingFilms = false;
+      loadError = "";
+      return;
+    }
+    const count = untrack(() => selected?.count ?? 0);
+    records = [];
+    loadError = "";
+    if (!count) {
+      loadingFilms = false;
+      return;
+    }
+    loadingFilms = true;
+    const controller = new AbortController();
+    fetchFilms(
+      async (offset) => {
+        const params = new URLSearchParams({
+          id,
+          country,
+          offset: String(offset),
+        });
+        const response = await fetch("/api/films?" + params, {
+          signal: controller.signal,
+        });
+        if (!response.ok)
+          throw Error(
+            "Could not load this list. Please reload to try again.",
+          );
+        return response.json();
+      },
+      count,
+      {
+        signal: controller.signal,
+        onBatch(next) {
+          if (!controller.signal.aborted) records = next;
+        },
+      },
+    )
+      .then((all) => {
+        if (controller.signal.aborted) return;
+        records = all;
+        loadingFilms = false;
+      })
+      .catch((e) => {
+        if (controller.signal.aborted) return;
+        loadError =
+          e?.message ||
+          "Could not load this list. Please reload to try again.";
+        loadingFilms = false;
+      });
+    return () => controller.abort();
+  });
   let saved = $derived(data.providers);
   let selectedProviders = $derived(saved ? new Set(saved) : null);
   let providersOpen = $state(false);
@@ -157,6 +228,13 @@
     searchTerm ? films.filter((f) => f.search.includes(searchTerm)) : films,
   );
   let results = $derived(filmList(matchingFilms, mode, provider, sort));
+  let totalCount = $derived(
+    loadingFilms ? (selected?.count ?? 0) : films.length,
+  );
+  let showSkeletons = $derived(loadingFilms && results.length === 0);
+  let skeletonCount = $derived(
+    showSkeletons ? Math.min(selected?.count ?? 0, 16) : 0,
+  );
   function runtimeLabel(minutes) {
     if (!minutes) return "";
     const hours = Math.floor(minutes / 60);
@@ -205,8 +283,10 @@
     }
   }
   function choose(id) {
+    if (!id || id === selected?.id) return;
+    selectedId = id;
     reset();
-    return goto(resolve("/?list=" + id), { refreshAll: true });
+    return goto(resolve("/?list=" + id));
   }
   function region(c) {
     return run(async () => {
@@ -305,13 +385,13 @@
     }
   }
   $effect(() => {
-    data.selected?.id;
+    selected?.id;
     notesOpen = false;
   });
   $effect(() => {
     const el = notesEl;
     const open = notesOpen;
-    data.selected?.description;
+    selected?.description;
     if (!el) {
       notesLong = false;
       return;
@@ -335,13 +415,13 @@
       if (!response.ok) throw Error("Could not refresh list.");
       return response.json();
     }, count);
-    if (data.selected?.id === id && data.country === country) records = next;
+    if (selected?.id === id && data.country === country) records = next;
   }
   $effect(() => {
-    const id = data.selected?.id;
+    const id = selected?.id;
     const country = data.country;
     pollTrigger;
-    if (!id) {
+    if (!id || loadingFilms) {
       backgroundImport = null;
       return;
     }
@@ -386,11 +466,11 @@
     let incomplete = false;
     try {
       for (let offset = 0; offset < count; offset++) {
-        if (data.selected?.id !== id || data.country !== country) break;
+        if (selected?.id !== id || data.country !== country) break;
         if (records[offset]?.updated) continue;
         progress = { offset, count };
         const item = await post({ action: "fill", id, offset, country });
-        if (data.selected?.id !== id || data.country !== country) break;
+        if (selected?.id !== id || data.country !== country) break;
         if (item.updated) records = records.with(offset, item);
         else incomplete = true;
       }
@@ -403,7 +483,7 @@
     }
   }
   function resumeImport() {
-    const id = data.selected?.id;
+    const id = selected?.id;
     const count = records.length;
     if (!id) return;
     return run(async () => {
@@ -421,7 +501,7 @@
     const imported = page.state?.importedList;
     if (
       !imported ||
-      imported.id !== data.selected?.id ||
+      imported.id !== selected?.id ||
       handledImportId === imported.id
     )
       return;
@@ -435,7 +515,8 @@
   });
   async function handleImported(out) {
     close();
-    await choose(out.id);
+    reset();
+    await goto(resolve("/?list=" + out.id), { refreshAll: true });
     if (out.background) {
       backgroundImport = { active: true, loaded: 0, total: out.count };
       pollTrigger += 1;
@@ -445,7 +526,7 @@
   }
   function accountAction(action) {
     return run(async () => {
-      await post({ action, id: data.selected.id });
+      await post({ action, id: selected.id });
       close();
       reset();
       await goto(resolve("/" + (action === "share" ? location.search : "")), {
@@ -454,15 +535,15 @@
     });
   }
   let canRemoveFilms = $derived(
-    Boolean(data.selected?.mine && !data.selected?.source),
+    Boolean(selected?.mine && !selected?.source),
   );
   function removeFilmFromList() {
     const current = film;
-    if (!current || !data.selected) return;
+    if (!current || !selected) return;
     return run(async () => {
       await post({
         action: "remove-film",
-        id: data.selected.id,
+        id: selected.id,
         index: current.i,
         slug: current.slug,
         imdb: current.imdb,
@@ -570,7 +651,7 @@
       <img src="/mark.svg" alt="" />Watchlist<span>Streams</span>
     </a>
     <div class="tools flex items-center gap-6">
-      {#if data.selected}
+      {#if selected}
         <InputGroup class="search">
           <Search size={18} /><Input
             aria-label="Search films"
@@ -624,7 +705,7 @@
   </div>
 </header>
 <main class="wrap">
-  {#if !data.selected}
+  {#if !selected}
     <div class="empty">
       <h1>No lists yet</h1>
       <p>Add a watchlist to see where your films are available.</p>
@@ -632,14 +713,14 @@
     </div>
   {:else}
     <div class="list-head">
-      <Select value={data.selected.id} onValueChange={choose}>
+      <Select value={selected.id} onValueChange={choose}>
         <SelectTrigger class="heading" aria-label="Watchlist">
-          {#if data.selected.origin}
-            <SourceLogo origin={data.selected.origin} size="heading" />
+          {#if selected.origin}
+            <SourceLogo origin={selected.origin} size="heading" />
           {/if}
           <h1>
-            {data.selected.name}{#if data.selected.sourceOwner}
-              <span class="list-by">by {data.selected.sourceOwner}</span>{/if}
+            {selected.name}{#if selected.sourceOwner}
+              <span class="list-by">by {selected.sourceOwner}</span>{/if}
           </h1>
           <span class="heading-chevron" aria-hidden="true">
             <ChevronDown size={17} />
@@ -656,15 +737,15 @@
       <div class="list-bar">
         <div class="list-meta">
           <span class="count">
-            {films.length} {films.length === 1 ? "film" : "films"}
+            {totalCount} {totalCount === 1 ? "film" : "films"}
           </span>
-          {#if data.selected.mine}
+          {#if selected.mine}
             <span class="meta-sep" aria-hidden="true">·</span>
             <Button
               class="manage"
               onclick={() => show("Manage list")}
             >
-              {#if data.selected.public}<Globe size={14} />Public{:else}<Lock
+              {#if selected.public}<Globe size={14} />Public{:else}<Lock
                   size={14}
                 />Private{/if} · Manage list
             </Button>
@@ -673,10 +754,10 @@
         <Button class="primary" onclick={add}><Plus size={19} /> Add list</Button>
       </div>
     </div>
-    {#if data.selected.description}
+    {#if selected.description}
       <div class="list-about">
         <div class={["list-notes", { clamp: !notesOpen }]} bind:this={notesEl}>
-          {@html data.selected.description}
+          {@html selected.description}
         </div>
         {#if notesLong}
           <Collapsible bind:open={notesOpen}>
@@ -801,7 +882,7 @@
           <ProgressIndicator class="h-full bg-emerald-300" />
         </ProgressTrack>
       </Progress>
-    {:else if missingCount > 0 && data.email}
+    {:else if !loadingFilms && missingCount > 0 && data.email}
       <div class="mb-4 flex flex-wrap items-center gap-3 text-sm text-zinc-300">
         <span>
           {missingCount}
@@ -817,80 +898,97 @@
         </Button>
       </div>
     {/if}
-    {#if data.selected.warning || (!modal && message)}<p class="notice">
-        {data.selected.warning || message}
+    {#if selected.warning || (!modal && (loadError || message))}<p class="notice">
+        {selected.warning || loadError || message}
       </p>{/if}
     <section
       class={["movies", { rows, "single-mobile-column": posterCounts.mobile === "1" }]}
+      aria-busy={loadingFilms ? "true" : undefined}
       style:--mobile-columns={posterCounts.mobile}
       style:--desktop-columns={posterCounts.desktop}
     >
-      {#each results as f (f.i)}
-        <div class="movie">
-          <Button
-            class="movie-trigger"
-            aria-label={f.title + " " + (f.year || "")}
-            onclick={() => {
-              film = f;
-              show("Film details");
-            }}
-          />
-          <div class="poster">
-            {#if f.poster}<img
-                loading={f.i < 12 ? "eager" : "lazy"}
-                src={f.poster}
-                alt={f.title}
-                class="art"
-              />{:else}<Clapperboard size={36} />{/if}
-            <div class="badges">
-              {#if f.o.included.length}
-                {#each f.o.included
-                  .filter((p) => icons[p])
-                  .slice(0, 3) as p (p)}{@render icon(p)}{/each}
-                {#if !f.o.included.some((p) => icons[p])}<span class="rental">
-                    {f.o.included[0]}
-                  </span>{/if}
-              {:else if f.o.paid.length}<span class="rental">
-                  {#if f.o.paid.includes("Amazon Video")}{@render icon(
-                      "Amazon Video",
-                    )}{/if}{f.o.rent.length ? "Rent" : "Buy"}{f.o.buy.length &&
-                  f.o.rent.length
-                    ? " or buy"
-                    : ""}
-                </span>{:else if saved}<span class="rental">
-                  {f.regions ? "Unavailable" : "Unchecked"}
-                </span>{/if}
+      {#if showSkeletons}
+        <span class="sr-only" role="status">Loading films…</span>
+        {#each Array.from({ length: skeletonCount }, (_, i) => i) as slot (slot)}
+          <div class="movie-skeleton" aria-hidden="true">
+            <div class="poster skeleton-block"></div>
+            <div class="info">
+              <div class="title">
+                <span class="skeleton-line skeleton-title"></span>
+              </div>
+              <div class="skeleton-line skeleton-ratings"></div>
             </div>
+            {#if rows}<span class="skeleton-line skeleton-row-label"></span>{/if}
           </div>
-          <div class="info">
-            <div class="title">
-              <strong title={f.title}>{f.title}</strong><span>
-                {f.year || ""}
-              </span>
-            </div>
-            {@render ratings(f)}
-          </div>
-          {#if rows}<span class="row-label">
-              {f.o.included.slice(0, 3).join(" · ") ||
-                (f.o.paid.length ? "Rent or buy" : "See details")}
-            </span><ChevronRight size={18} />{/if}
-        </div>
-      {:else}<div class="empty">
-          {#if records.length}
-            <p>No films match your filters.</p>
+        {/each}
+      {:else}
+        {#each results as f (f.i)}
+          <div class="movie">
             <Button
-              class="primary"
+              class="movie-trigger"
+              aria-label={f.title + " " + (f.year || "")}
               onclick={() => {
-                reset();
-                mode = "All films";
+                film = f;
+                show("Film details");
               }}
-            >
-              Clear filters
-            </Button>
-          {:else}
-            <p>This list has no films.</p>
-          {/if}
-        </div>{/each}
+            />
+            <div class="poster">
+              <PosterImage src={f.poster} alt={f.title} loader={posterLoader} />
+              <div class="badges">
+                {#if f.o.included.length}
+                  {#each f.o.included
+                    .filter((p) => icons[p])
+                    .slice(0, 3) as p (p)}{@render icon(p)}{/each}
+                  {#if !f.o.included.some((p) => icons[p])}<span class="rental">
+                      {f.o.included[0]}
+                    </span>{/if}
+                {:else if f.o.paid.length}<span class="rental">
+                    {#if f.o.paid.includes("Amazon Video")}{@render icon(
+                        "Amazon Video",
+                      )}{/if}{f.o.rent.length ? "Rent" : "Buy"}{f.o.buy.length &&
+                    f.o.rent.length
+                      ? " or buy"
+                      : ""}
+                  </span>{:else if saved}<span class="rental">
+                    {f.regions ? "Unavailable" : "Unchecked"}
+                  </span>{/if}
+              </div>
+            </div>
+            <div class="info">
+              <div class="title">
+                <strong title={f.title}>{f.title}</strong><span>
+                  {f.year || ""}
+                </span>
+              </div>
+              {@render ratings(f)}
+            </div>
+            {#if rows}<span class="row-label">
+                {f.o.included.slice(0, 3).join(" · ") ||
+                  (f.o.paid.length ? "Rent or buy" : "See details")}
+              </span><ChevronRight size={18} />{/if}
+          </div>
+        {:else}<div class="empty">
+            {#if loadError}
+              <p>{loadError}</p>
+              <Button class="primary" onclick={() => (loadTrigger += 1)}>
+                Try again
+              </Button>
+            {:else if records.length}
+              <p>No films match your filters.</p>
+              <Button
+                class="primary"
+                onclick={() => {
+                  reset();
+                  mode = "All films";
+                }}
+              >
+                Clear filters
+              </Button>
+            {:else}
+              <p>This list has no films.</p>
+            {/if}
+          </div>{/each}
+      {/if}
     </section>
   {/if}
   <footer>
@@ -989,14 +1087,14 @@
               : "Sign in"}
         </Button>
       </form>
-    {:else if modal === "Manage list" && data.selected}
-      <p>{listLabel(data.selected)}</p>
+    {:else if modal === "Manage list" && selected}
+      <p>{listLabel(selected)}</p>
       <Button
         class="option"
         data-agent-confirm="Changes who can see this list"
         onclick={() => accountAction("share")}
       >
-        {data.selected.public ? "Make private" : "Publish to everyone"}<Globe
+        {selected.public ? "Make private" : "Publish to everyone"}<Globe
           size={17}
         />
       </Button>
@@ -1007,7 +1105,7 @@
         <AlertDialogContent class="popup">
           <AlertDialogTitle>Remove list?</AlertDialogTitle>
           <AlertDialogDescription>
-            This removes {listLabel(data.selected)} from Watchlist Streams only.
+            This removes {listLabel(selected)} from Watchlist Streams only.
           </AlertDialogDescription>
           <div class="flex justify-end gap-3 mt-5">
             <AlertDialogClose class="pill">Cancel</AlertDialogClose>
@@ -1187,7 +1285,7 @@
           <AlertDialogContent class="popup">
             <AlertDialogTitle>Remove film?</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes {film.title} from {listLabel(data.selected)} only.
+              This removes {film.title} from {listLabel(selected)} only.
             </AlertDialogDescription>
             <div class="flex justify-end gap-3 mt-5">
               <AlertDialogClose class="pill">Cancel</AlertDialogClose>

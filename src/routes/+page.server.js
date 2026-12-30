@@ -23,8 +23,19 @@ export async function load(event) {
       providers = JSON.parse(preferences?.providers ?? "null");
     }
   }
+  const requestedList = url.searchParams.get("list");
+  const savedList = cookies.get("list");
   const selected =
-    lists.find((l) => l.id === url.searchParams.get("list")) || lists[0];
+    lists.find((l) => l.id === requestedList) ||
+    lists.find((l) => l.id === savedList) ||
+    lists[0];
+  if (selected) {
+    if (savedList !== selected.id) {
+      cookies.set("list", selected.id, { path: "/", maxAge: 31536000 });
+    }
+  } else if (savedList) {
+    cookies.delete("list", { path: "/" });
+  }
   country = countries.includes(country) ? country : "DE";
   return {
     lists,
