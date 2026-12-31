@@ -650,6 +650,9 @@
       )}{/if}
   </div>
 {/snippet}
+{#snippet addList()}
+  <Button class="primary" onclick={add}><Plus size={19} /> Add list</Button>
+{/snippet}
 <header>
   <div class="wrap flex items-center justify-between gap-5">
     <a href={resolve("/")} class="brand flex items-center">
@@ -657,13 +660,16 @@
     </a>
     <div class="tools flex items-center gap-6">
       {#if selected}
-        <InputGroup class="search">
-          <Search size={18} /><Input
-            aria-label="Search films"
-            placeholder="Title, director or cast"
-            bind:value={query}
-          /><InputClear aria-label="Clear search"><X size={15} /></InputClear>
-        </InputGroup>
+        <div class="search-row">
+          <InputGroup class="search">
+            <Search size={18} /><Input
+              aria-label="Search films"
+              placeholder="Title, director or cast"
+              bind:value={query}
+            /><InputClear aria-label="Clear search"><X size={15} /></InputClear>
+          </InputGroup>
+          {@render addList()}
+        </div>
       {/if}
       {#if installPrompt}
         <Button
@@ -751,7 +757,7 @@
           </Button>
         {/if}
       </div>
-      <Button class="primary" onclick={add}><Plus size={19} /> Add list</Button>
+      {@render addList()}
     </div>
     {#if selected.description}
       <div class="list-about">

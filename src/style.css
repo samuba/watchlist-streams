@@ -91,9 +91,17 @@ header .wrap {
   border-radius: 9px;
 }
 .tools,
+.search-row,
 .search,
 .search input {
   min-width: 0;
+}
+.search-row {
+  display: flex;
+  align-items: center;
+}
+.search-row .primary {
+  display: none;
 }
 .search {
   width: clamp(200px, 22vw, 280px);
@@ -1494,12 +1502,34 @@ input {
     align-items: center;
     padding-top: 0;
   }
-  .search {
+  .search-row {
     position: absolute;
     bottom: 12px;
     left: 0;
     width: 100%;
+    gap: 8px;
+  }
+  .search {
+    flex: 1;
+    width: auto;
     height: 36px;
+  }
+  .search-row .primary {
+    display: flex;
+    flex: none;
+    color: var(--mint);
+    background: var(--accent-bg);
+    height: 36px;
+    padding-inline: 13px;
+  }
+  .search-row .primary:hover {
+    background: #335852;
+  }
+  .list-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .list-head > .primary {
+    display: none;
   }
   .auth {
     height: 32px;
@@ -1569,12 +1599,9 @@ input {
   .list-head {
     column-gap: 8px;
   }
-  .list-head .primary {
-    grid-row: 1;
+  .search-row .primary {
     padding: 0 10px;
     gap: 4px;
-    height: 30px;
-    align-self: start;
   }
   .list-meta {
     grid-column: 1 / -1;

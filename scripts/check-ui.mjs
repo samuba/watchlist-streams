@@ -213,6 +213,24 @@ try {
     mobileChevronBox.x >= 0 &&
       mobileChevronBox.x + mobileChevronBox.width <= 375,
   );
+  for (const width of [320, 375, 760]) {
+    await page.setViewportSize({ width, height: 800 });
+    const mobileSearchBox = await page.locator(".search").boundingBox();
+    const mobileAddBox = await byName("Add list").boundingBox();
+    assert.ok(mobileSearchBox && mobileAddBox);
+    assert.ok(
+      Math.abs(
+        mobileSearchBox.y +
+          mobileSearchBox.height / 2 -
+          (mobileAddBox.y + mobileAddBox.height / 2),
+      ) < 2,
+      `Add list sits on the search row at ${width}px`,
+    );
+    assert.ok(mobileAddBox.x >= mobileSearchBox.x + mobileSearchBox.width);
+    assert.ok(mobileAddBox.x + mobileAddBox.width <= width);
+    assert.equal(await byName("Add list").count(), 1);
+  }
+  await page.setViewportSize({ width: 375, height: 800 });
   assert.ok(
     (await notes.evaluate((el) => el.clientHeight)) <=
       (await notes.evaluate((el) =>
